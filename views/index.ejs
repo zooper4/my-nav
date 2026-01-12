@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- 恢复默认 viewport 设置，移除禁止缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的网址导航</title>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        /* 强制垂直滚动条始终可见，防止内容高度变化（如搜索过滤）导致滚动条消失/出现引起的页面宽度跳动和背景被重新缩放 */
+        html {
+            overflow-y: scroll;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 背景层 -->
+    <div class="bg-image"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-toggle" onclick="toggleSidebar()" title="收起/展开">
+            <i id="sidebar-toggle-icon" class="fas fa-chevron-left"></i>
+        </div>
+        <!-- Search box removed from here -->
+        <div class="sidebar-nav">
+            <% for(let category in categories) { %>
+                <a href="#cat-<%= category %>" class="sidebar-link">
+                    <span>
+                        <%= category %>
+                    </span>
+                </a>
+                <% } %>
+        </div>
+    </div>
+
+    <div class="container has-sidebar" id="main-container">
+        <!-- New Top Bar Layout -->
+        <div class="top-bar">
+            <div class="top-info">
+                <div class="datetime-widget">
+                    <div style="display: flex; justify-content: center; align-items: baseline; gap: 10px;">
+                        <div id="clock" class="clock">00:00</div>
+                        <div id="date" class="date">Loading...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Moved Search Box to Top Right -->
+            <div class="main-search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input id="main-search-input" class="main-search-input" type="text" placeholder="搜索网站 / URL / IP"
+                    oninput="filterLinks()">
+            </div>
+        </div>
+
+        <!-- 增加 IP 地址与上方日期的间距 -->
+        <div id="ip-address" class="ip-address" style="margin-top: 0px; margin-bottom: 20px; font-size: 17px;">IP: <%=
+                clientIp %>
+        </div>
+
+        <div class="content-wrapper">
+            <% let delay=0; %>
+                <% for (let category in categories) { %>
+                    <!-- 移除内联 animation-delay，改用 IntersectionObserver 控制动画 -->
+                    <div class="category-section scroll-reveal" id="cat-<%= category %>">
+                        <% delay +=0.1; %>
+                            <div class="category-title">
+                                <i class="fas a-folder-open"></i>
+                                <%= category %>
+                            </div>
+                            <div class="links-grid">
+                                <% categories[category].forEach(function (link) { let finalUrl=link.url; if (finalUrl &&
+                                    !finalUrl.match(/^https?:\/\//i)) { finalUrl='http://' + finalUrl; } %>
+                                    <a href="<%= finalUrl %>" class="link-card" target="_blank"
+                                        title="<%= link.title %>" onclick="trackClick('<%= link.id %>')"
+                                        data-title="<%= link.title.toLowerCase() %>"
+                                        data-url="<%= (link.url || '').toLowerCase() %>"
+                                        data-ip="<%= (link.ip || '').toLowerCase() %>">
+                                        <% if(link.icon) { %>
+                                            <img src="<%= link.icon %>" class="link-icon" alt="icon" loading="lazy"
+                                                decoding="async">
+                                            <% } else { %>
+                                                <!-- 无图标时的占位符 -->
+                                                <div class="link-icon-placeholder">
+                                                    <%= link.title.charAt(0).toUpperCase() %>
+                                                </div>
+                                                <% } %>
+                                                    <div
+                                                        style="display: flex; flex-direction: column; overflow: hidden; width: 100%;">
+                                                        <span class="link-title">
+                                                            <%= link.title %>
+                                                        </span>
+                                                        <div
+                                                            style="display: flex; margin-top: 4px; font-size: 13px; color: #999;">
+                                                            <span title="访问热度">访问热度 <%= link.clicks || 0 %></span>
+                                                        </div>
+                                                    </div>
+                                    </a>
+                                    <% }); %>
+                            </div>
+                    </div>
+                    <% } %>
+
+                        <!-- 搜索无结果时的提示与申请入口 -->
+                        <div id="search-no-result" style="display: none; text-align: center; padding: 60px 20px;">
+                            <div
+                                style="background: var(--bg-card); display: inline-block; padding: 30px 50px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-md);">
+                                <i class="fas fa-search"
+                                    style="font-size: 48px; color: var(--text-muted); margin-bottom: 20px;"></i>
+                                <h3 style="color: var(--text-main); margin: 0 0 20px 0; font-weight: 700;">找不到网站</h3>
+                                <a href="/request"
+                                    style="display: inline-flex; align-items: center; gap: 8px; background: var(--primary-color); color: #fff; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
+                                    <i class="fas fa-plus-circle"></i> 我要申请增加
+                                </a>
+                            </div>
+                        </div>
+        </div>
+
+        <!-- 底部样式统一使用 CSS 变量，确保在浅色背景下可见 -->
+        <footer style="text-align: center; margin-top: auto; padding: 40px 0 20px; color: var(--text-muted);">
+            <a href="/login"
+                style="color: var(--text-muted); text-decoration: none; opacity: 0.8; font-size: 14px; transition: color 0.2s;"
+                onmouseover="this.style.color='var(--primary-color)'" onmouseout="this.style.color='var(--text-muted)'">
+                <i class="fas fa-user-cog"></i> 管理员登录
+            </a>
+            <p style="margin: 10px 0 0; opacity: 0.6; color: var(--text-muted); font-size: 12px;">©Rongzhen Yan</p>
+        </footer>
+    </div>
+
+    <!-- 回到顶部按钮 -->
+    <div id="backToTop" class="back-to-top" title="回到顶部">
+        <i class="fas fa-arrow-up"></i>
+    </div>
+
+    <!-- 简单的时钟脚本 -->
+    <script>
+        // Copy IP function
+        function copyIp(element) {
+            const textToCopy = element.innerText.replace('IP: ', '').trim();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    // alert('IP地址已复制: ' + textToCopy);
+                }).catch(err => {
+                    // console.error('复制失败', err);
+                });
+            } else {
+                // Fallback for older browsers
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    // alert('IP地址已复制: ' + textToCopy);
+                } catch (err) {
+                    // console.error('复制失败', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        // 点击统计功能
+        function trackClick(id) {
+            fetch('/click/' + id, { mode: 'no-cors' }).catch(err => console.error('Tracking failed:', err));
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const container = document.getElementById('main-container');
+            const icon = document.getElementById('sidebar-toggle-icon');
+            sidebar.classList.toggle('collapsed');
+            container.classList.toggle('sidebar-collapsed');
+            if (sidebar.classList.contains('collapsed')) {
+                icon.className = 'fas fa-chevron-right';
+            } else {
+                icon.className = 'fas fa-chevron-left';
+            }
+        }
+
+        function filterLinks() {
+            // Update selector to new ID
+            const input = document.getElementById('main-search-input');
+            const keyword = (input?.value || '').toLowerCase();
+            const sections = document.querySelectorAll('.category-section');
+            let globalHasVisible = false;
+
+            sections.forEach(section => {
+                let hasVisible = false;
+                section.querySelectorAll('.link-card').forEach(card => {
+                    const title = card.dataset.title || '';
+                    const url = card.dataset.url || '';
+                    const ip = card.dataset.ip || '';
+                    const match = !keyword || title.includes(keyword) || url.includes(keyword) || ip.includes(keyword);
+                    card.style.display = match ? '' : 'none';
+                    if (match) hasVisible = true;
+                });
+                section.style.display = hasVisible ? '' : 'none';
+                if (hasVisible) globalHasVisible = true;
+            });
+
+            // 控制无结果提示的显示
+            const noResult = document.getElementById('search-no-result');
+            if (noResult) {
+                noResult.style.display = globalHasVisible ? 'none' : 'block';
+            }
+        }
+
+        // 侧边栏菜单平滑滚动
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href').substring(1);
+                const target = document.getElementById(targetId);
+                if (target) {
+                    const top = target.getBoundingClientRect().top + window.scrollY - 80;
+                    window.scrollTo({ top, behavior: 'smooth' });
+                }
+            });
+        });
+
+        // 使用 IntersectionObserver 监听元素是否进入视口
+        document.addEventListener("DOMContentLoaded", function () {
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                // threshold: 0.1 // 元素出现 10% 时触发
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        // observer.unobserve(entry.target); 
+                    } else {
+                        // 离开视口时移除 visible 类，重置动画状态
+                        entry.target.classList.remove('visible');
+                    }
+                });
+            }, observerOptions);
+
+            const sections = document.querySelectorAll('.category-section');
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+        });
+
+        // 【修复移动端背景缩放问题】
+        // 核心逻辑：页面加载时锁定背景高度为当前屏幕高度（像素值）
+        // 软键盘弹出只会改变 window.innerHeight，但不会改变已锁定的 style.height
+        function lockBackground() {
+            const bg = document.querySelector('.bg-image');
+            if (bg) {
+                // 强制设置为固定的像素高度
+                bg.style.height = window.innerHeight + 'px';
+            }
+        }
+
+        // 禁用浏览器自动恢复滚动位置，防止刷新后页面偏移
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+
+        window.addEventListener('load', () => {
+            lockBackground();
+            window.scrollTo(0, 0);
+        });
+
+        // 仅在屏幕宽度发生变化（如横竖屏切换）时才重新计算高度
+        // 忽略仅高度变化（如软键盘弹出）的情况
+        let lastWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth !== lastWidth) {
+                lastWidth = window.innerWidth;
+                lockBackground();
+            }
+        });
+
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const datePart = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+            const weekdayPart = now.toLocaleDateString('zh-CN', { weekday: 'long' });
+            document.getElementById('clock').innerText = timeString;
+            document.getElementById('date').innerText = `${datePart}    ${weekdayPart}`;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // 为站点 logo 设置请求超时与失败兜底占位
+        (function setupIconTimeouts() {
+            const timeoutMs = 5000; // 4秒超时
+            document.querySelectorAll('.link-card').forEach(card => {
+                const img = card.querySelector('img.link-icon');
+                if (!img) return;
+
+                const title = (card.dataset.title || card.querySelector('.link-title')?.innerText || '').trim();
+                const letter = title ? title.charAt(0).toUpperCase() : '?';
+
+                let settled = false;
+                const timer = setTimeout(() => {
+                    // 若超时仍未完成且没有有效尺寸，触发兜底
+                    if (!settled && !(img.complete && img.naturalWidth > 0)) fallback();
+                }, timeoutMs);
+
+                img.addEventListener('load', () => {
+                    settled = true;
+                    clearTimeout(timer);
+                });
+
+                img.addEventListener('error', () => {
+                    clearTimeout(timer);
+                    fallback();
+                });
+
+                function fallback() {
+                    if (settled) return;
+                    settled = true;
+                    // 尝试取消请求并移除图片
+                    try { img.src = ''; } catch (_) { }
+                    img.remove();
+                    const ph = document.createElement('div');
+                    ph.className = 'link-icon-placeholder';
+                    ph.textContent = letter;
+                    card.insertBefore(ph, card.firstChild);
+                }
+            });
+        })();
+
+        // 回到顶部逻辑
+        const backToTopBtn = document.getElementById('backToTop');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                backToTopBtn.classList.add('show');
+            } else {
+                backToTopBtn.classList.remove('show');
+            }
+        });
+
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // // 全局输入安全检测（搜索框等）
+        // document.addEventListener('input', function (e) {
+        //     const input = e.target;
+        //     if (input.tagName !== 'INPUT' && input.tagName !== 'TEXTAREA') return;
+
+        //     // 搜索框只需要过滤极少数字符，普通输入框过滤更多
+        //     const forbiddenPattern = /[<>"'`/\\;()$={}\[\]]/g;
+
+        //     if (forbiddenPattern.test(input.value)) {
+        //         input.value = input.value.replace(forbiddenPattern, '');
+        //         // 使用浏览器的原生提示框来提醒用户
+        //         input.setCustomValidity('禁止输入特殊字符');
+        //         input.reportValidity();
+        //         // 1.5秒后清除提示，避免阻碍输入
+        //         setTimeout(() => { input.setCustomValidity(''); }, 1500);
+        //     }
+        // });
+    </script>
+</body>
+
+</html>

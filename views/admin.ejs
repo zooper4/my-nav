@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        /* 分页容器样式统一 */
+        .pagination-container {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-layout" id="adminLayout">
+        <!-- Sidebar -->
+        <div class="admin-sidebar">
+            <div class="admin-logo">
+                <i class="fas fa-compass"></i> <span class="logo-text">WebNav Admin</span>
+            </div>
+            <div class="admin-menu">
+                <div class="user-info-bar">
+                    <span>欢迎, <%= currentUser.username %></span>
+                    <a href="/admin/password" title="修改密码" class="icon-link">
+                        <i class="fas fa-key"></i>
+                    </a>
+                </div>
+
+                <a href="/admin" class="admin-menu-item <%= (typeof links !== 'undefined') ? 'active' : '' %>">
+                    <i class="fas fa-link"></i> <span>网址管理</span>
+                </a>
+                <a href="/admin/requests"
+                    class="admin-menu-item <%= (typeof requests !== 'undefined') ? 'active' : '' %>">
+                    <i class="fas fa-clipboard-list"></i> <span>收录申请</span>
+                </a>
+
+                <% if (currentUser.username==='admin' ) { %>
+                    <a href="/admin/users"
+                        class="admin-menu-item <%= (typeof users !== 'undefined') ? 'active' : '' %>">
+                        <i class="fas fa-users-cog"></i> <span>用户管理</span>
+                    </a>
+                    <a href="/admin/logs" class="admin-menu-item <%= (typeof logs !== 'undefined') ? 'active' : '' %>">
+                        <i class="fas fa-history"></i> <span>操作日志</span>
+                    </a>
+                    <% } %>
+
+                        <div style="margin-top: auto;">
+                            <a href="/logout" class="admin-menu-item" style="color: var(--danger-color);">
+                                <i class="fas fa-sign-out-alt"></i> <span>退出登录</span>
+                            </a>
+                        </div>
+
+                        <div class="sidebar-toggle-btn" onclick="toggleSidebar()" title="收起/展开菜单">
+                            <i class="fas fa-angle-left" id="toggleIcon"></i>
+                        </div>
+            </div>
+        </div>
+
+        <!-- Main Content (Same structure, simplified classes) -->
+        <div class="admin-main">
+
+            <!-- URL Management -->
+            <% if (typeof links !=='undefined' ) { %>
+                <div class="admin-header">
+                    <h2>网址管理</h2>
+                </div>
+
+                <!-- 新增：功能工具栏 -->
+                <div
+                    style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <!-- 左侧：操作按钮组 -->
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button type="button" class="login-btn" onclick="openAddModal()"
+                            style="width: auto; padding: 10px 15px;">
+                            <i class="fas fa-plus"></i> 快速添加
+                        </button>
+                        <form action="/admin/import-txt" method="POST" enctype="multipart/form-data"
+                            style="display: inline-block; margin: 0;">
+                            <label for="importTxtFile" class="login-btn"
+                                title="仅支持txt文本，内容格式为“类别,标题,url,图标地址”，多个网址请换行输入。"
+                                style="width: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 10px 15px; margin: 0; background: var(--success-color);">
+                                <i class="fas fa-file-alt"></i> 批量增加
+                            </label>
+                            <input type="file" id="importTxtFile" name="file" accept=".txt" style="display: none;"
+                                onchange="this.form.submit()">
+                        </form>
+                        <button type="button" class="login-btn" id="batchDeleteBtn"
+                            style="width: auto; background-color: var(--danger-color); padding: 10px 15px;"
+                            onclick="batchDelete()">
+                            <i class="fas fa-trash-alt"></i> 批量删除
+                        </button>
+                    </div>
+
+                    <!-- 新增：右侧搜索栏 -->
+                    <div style="flex: 1; display: flex; justify-content: flex-end; min-width: 200px;">
+                        <form action="/admin" method="GET" style="display: flex; gap: 5px; align-items: center;">
+                            <input type="text" name="search" placeholder="搜索名称或分类..."
+                                value="<%= typeof search !== 'undefined' ? search : '' %>"
+                                style="padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; width: 200px;">
+                            <!-- 搜索时保留当前排序 -->
+                            <% if (typeof sort !=='undefined' ) { %>
+                                <input type="hidden" name="sort" value="<%= sort %>">
+                                <% } %>
+                                    <button type="submit" class="login-btn btn-secondary"
+                                        style="width: auto; padding: 8px 12px; margin: 0;">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                    <% if(typeof search !=='undefined' && search) { %>
+                                        <a href="/admin" class="login-btn btn-secondary"
+                                            style="width: auto; padding: 8px 12px; margin: 0; color: var(--danger-color);"
+                                            title="清除搜索">
+                                            <i class="fas fa-times"></i>
+                                        </a>
+                                        <% } %>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="admin-card" style="padding: 0; overflow: hidden;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <!-- 新增：全选 Checkbox -->
+                                <th style="width: 40px; text-align: center;">
+                                    <input type="checkbox" id="selectAll" onclick="toggleSelectAll()">
+                                </th>
+                                <th style="width: 60px;">ID</th>
+                                <!-- 修改：固定宽度 -->
+                                <th style="width: 300px;">网站信息</th>
+                                <th style="width: 15%;">分类</th>
+                                <th style="width: 25%; white-space: nowrap; vertical-align: top;">
+                                    <div style="display:flex; align-item
+                                     s  :center; gap:8px;">
+                                        <span sty le="font-weight:600;">数据统计</span>
+
+                                        <div style="display:flex; flex-direction:column;     line-height:1;">
+                                            <a href="#" class="table-link js-sort-arrow" data-so rt="cl
+                                                    icks_asc" title="按总点击 从低到高">▲</a>
+                                            <a href="#" class="table-link js-sort-arrow" data-sort="clicks_desc"
+                                                title="按总点击 从高到低">▼</a>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th style="width: 140px; text-align: center;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% links.forEach(link=> { %>
+                                <tr>
+                                    <!-- 新增：行选择 Checkbox -->
+                                    <td style="text-align: center;">
+                                        <input type="checkbox" class="select-item" value="<%= link.id %>"
+                                            onclick="updateBatchBtn()">
+                                    </td>
+                                    <td class="text-muted">#<%= link.id %>
+                                    </td>
+                                    <!-- 修改：限制最大宽度和内容溢出处理 -->
+                                    <td style="max-width: 300px;">
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <% if(link.icon) { %>
+                                                <img src="<%= link.icon %>" class="table-icon"
+                                                    onerror="this.style.display='none'">
+                                                <% } %>
+                                                    <div style="overflow: hidden; flex: 1;">
+                                                        <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                                                            title="<%= link.title %>">
+                                                            <%= link.title %>
+                                                        </div>
+                                                        <a href="<%= link.url %>" target="_blank" class="table-link"
+                                                            style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                                                            title="<%= link.url %>">
+                                                            <%= link.url %>
+                                                        </a>
+                                                    </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge badge-blue">
+                                            <%= link.category %>
+                                        </span></td>
+                                    <td class="text-muted" style="font-size: 13px;">
+                                        <div title="总点击"><i class="fas fa-eye"></i>
+                                            <%= link.clicks %>
+                                        </div>
+                                        <!-- <div title="今日点击"><i class="fas fa-chart-line"
+                                                style="color: var(--success-color);"></i>
+                                            <%= link.today_clicks %>
+                                        </div> -->
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <!-- 安全修复：使用 data-* 属性传递数据，避免在 onclick 中直接拼接字符串导致 XSS -->
+                                        <button type="button" class="btn-icon btn-edit" data-id="<%= link.id %>"
+                                            data-title="<%= link.title %>" data-url="<%= link.url %>"
+                                            data-icon="<%= link.icon %>" data-category="<%= link.category %>"
+                                            onclick="openEditModal(this)">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                        <form action="/admin/delete/<%= link.id %>" method="POST"
+                                            style="display: inline;" onsubmit="return confirm('确定删除？');">
+                                            <button type="submit" class="btn-icon btn-delete"><i
+                                                    class="fas fa-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                        </tbody>
+                    </table>
+
+                    <!-- 网址管理：分页控件 -->
+                    <% if (links.length> 0) { %>
+                        <div class="pagination-container">
+                            <a href="<%= currentPath %>?page=1<%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
+                                class="login-btn btn-secondary"
+                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
+                            <a href="<%= currentPath %>?page=<%= currentPage - 1 %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
+                                class="login-btn btn-secondary"
+                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
+
+                            <span style="font-size: 14px; color: var(--text-muted);">
+                                第 <%= currentPage %> / <%= totalPages %> 页
+                            </span>
+
+                            <a href="<%= currentPath %>?page=<%= currentPage + 1 %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
+                                class="login-btn btn-secondary"
+                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
+                            <a href="<%= currentPath %>?page=<%= totalPages %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
+                                class="login-btn btn-secondary"
+                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
+
+                            <!-- 跳转控件 -->
+                            <div style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
+                                <input type="number" id="jumpPageInput_links" min="1" max="<%= totalPages %>"
+                                    style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
+                                    placeholder="页码">
+                                <button
+                                    onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_links', '<%= typeof keepParams !== 'undefined' ? keepParams : '' %>')"
+                                    class="login-btn btn-secondary"
+                                    style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
+                            </div>
+                        </div>
+                        <% } %>
+                </div>
+
+                <!-- Add Modal -->
+                <div id="addModal" class="modal">
+                    <div class="modal-content">
+                        <span class="close" onclick="closeAddModal()">&times;</span>
+                        <h3 class="modal-title"><i class="fas fa-plus-circle"></i> 添加网址</h3>
+                        <form action="/admin/add" method="POST">
+                            <div class="modal-form-group">
+                                <label>网站标题</label>
+                                <input type="text" name="title" required maxlength="50">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>URL</label>
+                                <input type="text" name="url" required maxlength="500">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>图标文件路径</label>
+                                <input type="text" name="icon" maxlength="500">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>分类</label>
+                                <input type="text" name="category" required list="category-list" maxlength="50">
+                                <datalist id="category-list">
+                                    <% const cats=[...new Set(links.map(l=> l.category))]; %>
+                                        <% cats.forEach(c=> { %><option value="<%= c %>">
+                                                <% }); %>
+                                </datalist>
+                            </div>
+                            <div style="text-align: right; margin-top: 30px;">
+                                <button type="button" class="login-btn btn-secondary"
+                                    style="width:auto; margin-right:10px;" onclick="closeAddModal()">取消</button>
+                                <button type="submit" class="login-btn" style="width:auto;">确认添加</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Edit Modal -->
+                <div id="editModal" class="modal">
+                    <div class="modal-content">
+                        <span class="close" onclick="closeEditModal()">&times;</span>
+                        <h3 class="modal-title"><i class="fas fa-pen-square"></i> 编辑网址</h3>
+                        <form id="editForm" method="POST" action="">
+                            <div class="modal-form-group">
+                                <label>网站标题</label>
+                                <input type="text" name="title" id="edit-title" required maxlength="50">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>URL</label>
+                                <input type="text" name="url" id="edit-url" required maxlength="500">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>图标文件路径</label>
+                                <input type="text" name="icon" id="edit-icon" maxlength="500">
+                            </div>
+                            <div class="modal-form-group">
+                                <label>分类</label>
+                                <input type="text" name="category" id="edit-category" list="category-list" required
+                                    maxlength="50">
+                            </div>
+                            <div style="text-align: right; margin-top: 30px;">
+                                <button type="button" class="login-btn btn-secondary"
+                                    style="width:auto; margin-right:10px;" onclick="closeEditModal()">取消</button>
+                                <button type="submit" class="login-btn" style="width:auto;">保存修改</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <% } %>
+
+                    <!-- Requests Management -->
+                    <% if (typeof requests !=='undefined' ) { %>
+                        <div class="admin-header">
+                            <h2>收录申请</h2>
+                        </div>
+                        <div class="admin-card" style="padding: 0; overflow: hidden;">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>申请内容</th>
+                                        <th>分类</th>
+                                        <!-- 新增：状态列 -->
+                                        <th>状态</th>
+                                        <th>时间</th>
+                                        <th style="text-align: right;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% requests.forEach(req=> { %>
+                                        <tr>
+                                            <td>
+                                                <div style="font-weight: 500;">
+                                                    <%= req.title %>
+                                                </div>
+                                                <div class="text-muted" style="font-size: 12px;">
+                                                    <%= req.url %>
+                                                </div>
+                                                <div class="text-muted-dark" style="font-size: 12px; margin-top: 4px;">
+                                                    <%= req.description %>
+                                                </div>
+                                            </td>
+                                            <td><span class="status-badge">
+                                                    <%= req.category %>
+                                                </span></td>
+                                            <!-- 新增：状态展示（默认 pending） -->
+                                            <% const st=(req.status || 'pending' ); %>
+                                                <td>
+                                                    <% if (st==='approved' ) { %>
+                                                        <span class="status-badge"
+                                                            style="background: var(--success-color);">已通过</span>
+                                                        <% } else if (st==='rejected' ) { %>
+                                                            <span class="status-badge"
+                                                                style="background: var(--danger-color);">已拒绝</span>
+                                                            <% } else { %>
+                                                                <span class="status-badge badge-blue">待处理</span>
+                                                                <% } %>
+                                                </td>
+                                                <td class="text-muted" style="font-size: 13px;">
+                                                    <%= new Date(req.timestamp).toLocaleString() %>
+                                                </td>
+                                                <td style="text-align: right;">
+                                                    <!-- 仅待处理显示操作按钮 -->
+                                                    <% if (st==='pending' ) { %>
+                                                        <form action="/admin/requests/handle" method="POST"
+                                                            style="display: inline-block;">
+                                                            <input type="hidden" name="id" value="<%= req.id %>">
+                                                            <button type="submit" name="action" value="approve"
+                                                                class="btn-icon" style="color: var(--success-color);"><i
+                                                                    class="fas fa-check"></i></button>
+                                                            <button type="submit" name="action" value="reject"
+                                                                class="btn-icon" style="color: var(--danger-color);"><i
+                                                                    class="fas fa-times"></i></button>
+                                                        </form>
+                                                        <% } else { %>
+                                                            <span class="text-muted" style="font-size: 12px;">已处理</span>
+                                                            <% } %>
+                                                </td>
+                                        </tr>
+                                        <% }) %>
+                                            <% if (requests.length===0) { %>
+                                                <tr>
+                                                    <td colspan="5"
+                                                        style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                                        暂无申请记录</td>
+                                                </tr>
+                                                <% } %>
+                                </tbody>
+                            </table>
+                            <!-- 收录申请：分页控件 -->
+                            <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
+                                <div class="pagination-container">
+                                    <a href="<%= currentPath %>?page=1" class="login-btn btn-secondary"
+                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
+                                    <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
+                                        class="login-btn btn-secondary"
+                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
+
+                                    <span style="font-size: 14px; color: var(--text-muted);">
+                                        第 <%= currentPage %> / <%= totalPages %> 页
+                                    </span>
+
+                                    <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
+                                        class="login-btn btn-secondary"
+                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
+                                    <a href="<%= currentPath %>?page=<%= totalPages %>" class="login-btn btn-secondary"
+                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
+
+                                    <div style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
+                                        <input type="number" id="jumpPageInput_req" min="1" max="<%= totalPages %>"
+                                            style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
+                                            placeholder="页码">
+                                        <button onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
+                                            class="login-btn btn-secondary"
+                                            style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
+                                    </div>
+                                </div>
+                                <% } %>
+                        </div>
+                        <% } %>
+
+                            <!-- User Management -->
+                            <% if (typeof users !=='undefined' ) { %>
+                                <div class="admin-header">
+                                    <h2>用户管理</h2>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 20px;">
+                                    <div class="admin-card">
+                                        <h3 class="card-header-title"><i class="fas fa-user-plus"></i> 添加管理员</h3>
+                                        <form action="/admin/users/add" method="POST">
+                                            <div style="margin-bottom: 15px;">
+                                                <label>用户名</label>
+                                                <input type="text" name="username" required>
+                                            </div>
+                                            <div style="margin-bottom: 15px;">
+                                                <label>密码</label>
+                                                <input type="password" name="password" required>
+                                            </div>
+                                            <button type="submit" class="login-btn">确认添加</button>
+                                        </form>
+                                    </div>
+
+                                    <div class="admin-card" style="padding: 0; overflow: hidden;">
+                                        <table class="admin-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>用户名</th>
+                                                    <th>状态</th>
+                                                    <th style="text-align: right;">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% users.forEach(user=> { %>
+                                                    <tr>
+                                                        <td class="text-muted">#<%= user.id %>
+                                                        </td>
+                                                        <td>
+                                                            <div style="font-weight: bold;">
+                                                                <%= user.username %>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <% if(user.id===currentUser.id) { %>
+                                                                <span class="status-badge badge-blue">当前登录</span>
+                                                                <% } else { %>
+                                                                    <span class="status-badge">普通管理员</span>
+                                                                    <% } %>
+                                                        </td>
+                                                        <td style="text-align: right;">
+                                                            <!-- 安全修复：使用 data-* 属性传递数据 -->
+                                                            <button type="button" class="btn-icon btn-key"
+                                                                data-id="<%= user.id %>"
+                                                                data-username="<%= user.username %>"
+                                                                onclick="openResetModal(this)">
+                                                                <i class="fas fa-key"></i>
+                                                            </button>
+                                                            <% if(user.id !==currentUser.id) { %>
+                                                                <form action="/admin/users/delete" method="POST"
+                                                                    style="display: inline;"
+                                                                    onsubmit="return confirm('确定删除?');">
+                                                                    <input type="hidden" name="id"
+                                                                        value="<%= user.id %>">
+                                                                    <button type="submit" class="btn-icon btn-delete"><i
+                                                                            class="fas fa-trash"></i></button>
+                                                                </form>
+                                                                <% } %>
+                                                        </td>
+                                                    </tr>
+                                                    <% }) %>
+                                            </tbody>
+                                        </table>
+                                        <!-- 用户管理：分页控件 -->
+                                        <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
+                                            <div class="pagination-container">
+                                                <a href="<%= currentPath %>?page=1" class="login-btn btn-secondary"
+                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
+                                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
+                                                    class="login-btn btn-secondary"
+                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
+
+                                                <span style="font-size: 14px; color: var(--text-muted);">
+                                                    第 <%= currentPage %> / <%= totalPages %> 页
+                                                </span>
+
+                                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
+                                                    class="login-btn btn-secondary"
+                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
+                                                <a href="<%= currentPath %>?page=<%= totalPages %>"
+                                                    class="login-btn btn-secondary"
+                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
+
+                                                <div
+                                                    style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
+                                                    <input type="number" id="jumpPageInput_user" min="1"
+                                                        max="<%= totalPages %>"
+                                                        style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
+                                                        placeholder="页码">
+                                                    <button
+                                                        onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_user')"
+                                                        class="login-btn btn-secondary"
+                                                        style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
+                                                </div>
+                                            </div>
+                                            <% } %>
+                                    </div>
+                                </div>
+
+                                <!-- Reset Password Modal -->
+                                <div id="resetModal" class="modal">
+                                    <div class="modal-content">
+                                        <span class="close" onclick="closeResetModal()">&times;</span>
+                                        <h3 class="modal-title">重置用户密码</h3>
+                                        <p id="resetTargetUser" class="modal-subtitle"></p>
+                                        <form id="resetForm" onsubmit="handleResetPassword(event)">
+                                            <input type="hidden" name="id" id="resetUserId">
+                                            <div class="modal-form-group">
+                                                <label>新密码</label>
+                                                <input type="password" id="resetRawPassword" required
+                                                    placeholder="输入新密码">
+                                                <input type="hidden" name="password" id="resetHashedPassword">
+                                            </div>
+                                            <div style="text-align: right;">
+                                                <button type="button" class="login-btn btn-secondary"
+                                                    style="width: auto; margin-right: 10px;"
+                                                    onclick="closeResetModal()">取消</button>
+                                                <button type="submit" class="login-btn"
+                                                    style="width: auto;">确认重置</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                <% } %>
+
+                                    <!-- Logs Management -->
+                                    <% if (typeof logs !=='undefined' ) { %>
+                                        <div class="admin-header">
+                                            <h2>操作日志</h2>
+                                        </div>
+                                        <div class="admin-card" style="padding: 0; overflow: hidden;">
+                                            <table class="admin-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 80px;">ID</th>
+                                                        <th style="width: 120px;">操作用户</th>
+                                                        <th style="width: 120px;">动作类型</th>
+                                                        <th>操作详情</th>
+                                                        <th style="width: 120px;">IP地址</th>
+                                                        <th style="width: 180px;">操作时间</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <% logs.forEach(log=> { %>
+                                                        <tr>
+                                                            <td class="text-muted">#<%= log.id %>
+                                                            </td>
+                                                            <td>
+                                                                <span style="font-weight: 500;">
+                                                                    <%= log.username %>
+                                                                </span>
+                                                            </td>
+                                                            <td><span class="status-badge">
+                                                                    <%= log.action %>
+                                                                </span></td>
+                                                            <td style="font-size: 13px; color: var(--text-color);">
+                                                                <div
+                                                                    style="max-height: 60px; overflow-y: auto; word-break: break-all;">
+                                                                    <%= log.details %>
+                                                                </div>
+                                                            </td>
+                                                            <td class="text-muted" style="font-size: 13px;">
+                                                                <%= log.ip || 'Unknown' %>
+                                                            </td>
+                                                            <td class="text-muted" style="font-size: 13px;">
+                                                                <%= new Date(log.timestamp).toLocaleString() %>
+                                                            </td>
+                                                        </tr>
+                                                        <% }) %>
+                                                            <% if (logs.length===0) { %>
+                                                                <tr>
+                                                                    <td colspan="6"
+                                                                        style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                                                        暂无日志记录</td>
+                                                                </tr>
+                                                                <% } %>
+                                                </tbody>
+                                            </table>
+                                            <!-- 日志管理：分页控件 -->
+                                            <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
+                                                <div class="pagination-container">
+                                                    <a href="<%= currentPath %>?page=1" class="login-btn btn-secondary"
+                                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
+                                                    <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
+                                                        class="login-btn btn-secondary"
+                                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
+
+                                                    <span style="font-size: 14px; color: var(--text-muted);">
+                                                        第 <%= currentPage %> / <%= totalPages %> 页
+                                                    </span>
+
+                                                    <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
+                                                        class="login-btn btn-secondary"
+                                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
+                                                    <a href="<%= currentPath %>?page=<%= totalPages %>"
+                                                        class="login-btn btn-secondary"
+                                                        style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
+
+                                                    <div
+                                                        style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
+                                                        <input type="number" id="jumpPageInput_logs" min="1"
+                                                            max="<%= totalPages %>"
+                                                            style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
+                                                            placeholder="页码">
+                                                        <button
+                                                            onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_logs')"
+                                                            class="login-btn btn-secondary"
+                                                            style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
+                                                    </div>
+                                                </div>
+                                                <% } %>
+                                        </div>
+                                        <% } %>
+
+                                            <!-- Change Password -->
+                                            <% if (typeof showChangePassword !=='undefined' ) { %>
+                                                <div class="admin-header">
+                                                    <h2>修改密码</h2>
+                                                </div>
+                                                <div class="admin-card">
+                                                    <form id="changePasswordForm"
+                                                        onsubmit="handleChangePassword(event)">
+                                                        <div style="margin-bottom: 15px;">
+                                                            <label>原密码</label>
+                                                            <input type="password" id="cp_old" required>
+                                                        </div>
+                                                        <div style="margin-bottom: 15px;">
+                                                            <label>新密码</label>
+                                                            <input type="password" id="cp_new" required>
+                                                        </div>
+                                                        <button type="submit" class="login-btn">确认修改</button>
+                                                    </form>
+                                                </div>
+                                                <% } %>
+
+        </div>
+    </div>
+
+    <!-- 回到顶部按钮 -->
+    <div id="backToTop" class="back-to-top" title="回到顶部">
+        <i class="fas fa-arrow-up"></i>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // // 全局输入安全检测
+        // document.addEventListener('input', function (e) {
+        //     const input = e.target;
+        //     // 忽略非输入框
+        //     if (input.tagName !== 'INPUT' && input.tagName !== 'TEXTAREA') return;
+        //     // 忽略密码框、文件上传等非文本内容
+        //     if (input.type === 'password' || input.type === 'file' || input.type === 'checkbox' || input.type === 'hidden') return;
+
+        //     // 根据字段类型决定正则：URL允许部分符号，普通文本严禁特殊符号
+        //     const isUrlField = input.name === 'url' || input.name === 'icon' || input.type === 'url' || input.id.includes('url');
+
+        //     // 普通文本禁止：< > " ' ` / \ ; ( ) $ = + { } [ ]
+        //     // URL文本禁止：空白字符 < > " ' `
+        //     const forbiddenPattern = isUrlField ? /[\s<>"'`]/g : /[<>"'`/\\;()$={}\[\]]/g;
+
+        //     if (forbiddenPattern.test(input.value)) {
+        //         // 1. 自动剔除
+        //         input.value = input.value.replace(forbiddenPattern, '');
+        //         // 2. 气泡提醒
+        //         input.setCustomValidity('检测到非法字符，已自动过滤');
+        //         input.reportValidity();
+
+        //         // 3. 短暂延迟后清除validity状态，以免影响后续表单提交验证
+        //         setTimeout(() => { input.setCustomValidity(''); }, 1500);
+        //     }
+        // });
+
+        // SHA-256 Polyfill (For HTTP Compatibility)
+        function sha256_polyfill(ascii) {
+            function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+            var mathPow = Math.pow;
+            var maxWord = mathPow(2, 32);
+            var lengthProperty = 'length';
+            var i, j;
+            var result = '';
+            var words = [];
+            var asciiBitLength = ascii[lengthProperty] * 8;
+            var hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+            var k = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+                0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+                0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+                0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+                0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+                0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+            ascii += '\x80';
+            while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+            for (i = 0; i < ascii[lengthProperty]; i++) {
+                j = ascii.charCodeAt(i);
+                if (j >> 8) return;
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+            words[words[lengthProperty]] = (asciiBitLength);
+            for (j = 0; j < words[lengthProperty];) {
+                var w = words.slice(j, j += 16);
+                var oldHash = hash;
+                hash = hash.slice(0, 8);
+                for (i = 0; i < 64; i++) {
+                    var i2 = i + j;
+                    var w15 = w[i - 15], w2 = w[i - 2];
+                    var a = hash[0], e = hash[4];
+                    var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+                    var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash = [(temp1 + temp2) | 0].concat(hash);
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (i = 0; i < 8; i++) {
+                for (j = 3; j + 1; j--) {
+                    var b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        async function computeHash(str) {
+            if (window.crypto && window.crypto.subtle) {
+                const msgBuffer = new TextEncoder().encode(str);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            } else {
+                return sha256_polyfill(str);
+            }
+        }
+
+        async function handleChangePassword(event) {
+            event.preventDefault();
+            const oldRaw = document.getElementById('cp_old').value;
+            const newRaw = document.getElementById('cp_new').value;
+
+            if (oldRaw && newRaw) {
+                try {
+                    const oldHash = await computeHash(oldRaw);
+                    const newHash = await computeHash(newRaw);
+
+                    const param = new URLSearchParams();
+                    param.append('oldPassword', oldHash);
+                    param.append('newPassword', newHash);
+
+                    const res = await fetch('/admin/password', { method: 'POST', body: param });
+                    const result = await res.json();
+                    alert(result.message);
+                    if (result.success) document.getElementById('changePasswordForm').reset();
+                } catch (e) {
+                    console.error(e);
+                    alert("操作失败");
+                }
+            }
+        }
+
+        // --- Add Modal Logic ---
+        function openAddModal() {
+            const modal = document.getElementById("addModal");
+            if (modal) modal.style.display = "block";
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById("addModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        // --- 新增：批量选择与删除脚本 ---
+        function toggleSelectAll() {
+            const checked = document.getElementById('selectAll').checked;
+            document.querySelectorAll('.select-item').forEach(cb => cb.checked = checked);
+            updateBatchBtn();
+        }
+
+        function updateBatchBtn() {
+            const count = document.querySelectorAll('.select-item:checked').length;
+            const btn = document.getElementById('batchDeleteBtn');
+            if (btn) {
+                // btn.style.display = count > 0 ? 'inline-block' : 'none';
+                btn.style.display = 'inline-block';
+                btn.innerHTML = `<i class="fas fa-trash-alt"></i> 批量删除`;
+            }
+        }
+
+        function batchDelete() {
+            const ids = Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
+            if (ids.length === 0) return;
+
+            if (!confirm(`确定要删除选中的 ${ids.length} 个网址吗？此操作不可恢复。`)) return;
+
+            fetch('/admin/batch-delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ ids })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    alert(data.message);
+                    if (data.success) location.reload();
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('操作失败');
+                });
+        }
+
+        const editModal = document.getElementById("editModal");
+        // 安全修复：接收按钮元素，从 dataset 读取数据
+        function openEditModal(btn) {
+            const modal = document.getElementById("editModal");
+            if (!modal) return;
+            // 从 data-* 属性安全获取数据
+            const id = btn.dataset.id;
+            const title = btn.dataset.title;
+            const url = btn.dataset.url;
+            const icon = btn.dataset.icon;
+            const category = btn.dataset.category;
+
+            document.getElementById("edit-title").value = title;
+            document.getElementById("edit-url").value = url;
+            document.getElementById("edit-icon").value = icon;
+            document.getElementById("edit-category").value = category;
+            const form = document.getElementById("editForm");
+            if (form) form.action = "/admin/update/" + id;
+            modal.style.display = "block";
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById("editModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        // Reset Password
+        // 安全修复：接收按钮元素
+        function openResetModal(btn) {
+            const modal = document.getElementById('resetModal');
+            if (!modal) return;
+
+            const id = btn.dataset.id;
+            const username = btn.dataset.username;
+
+            document.getElementById('resetUserId').value = id;
+            document.getElementById('resetTargetUser').innerText = '正在为用户 [' + username + '] 设置新密码';
+            document.getElementById('resetRawPassword').value = '';
+            modal.style.display = 'block';
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        async function handleResetPassword(event) {
+            event.preventDefault();
+            const raw = document.getElementById('resetRawPassword').value;
+            const id = document.getElementById('resetUserId').value;
+
+            if (raw && id) {
+                try {
+                    const hash = await computeHash(raw);
+                    const param = new URLSearchParams();
+                    param.append('id', id);
+                    param.append('password', hash);
+                    const res = await fetch('/admin/users/reset-password', { method: 'POST', body: param });
+                    const result = await res.json();
+                    alert(result.message);
+                    if (result.success) closeResetModal();
+                } catch (e) {
+                    console.error(e);
+                    alert('操作失败');
+                }
+            }
+        }
+
+        function toggleSidebar() {
+            const layout = document.getElementById('adminLayout');
+            const icon = document.getElementById('toggleIcon');
+            layout.classList.toggle('collapsed');
+            if (layout.classList.contains('collapsed')) {
+                icon.classList.remove('fa-angle-left');
+                icon.classList.add('fa-angle-right');
+            } else {
+                icon.classList.remove('fa-angle-right');
+                icon.classList.add('fa-angle-left');
+            }
+        }
+
+        window.onclick = function (event) {
+            const editModal = document.getElementById("editModal");
+            const addModal = document.getElementById("addModal");
+            const resetModal = document.getElementById('resetModal');
+            if (editModal && event.target == editModal) closeEditModal();
+            if (addModal && event.target == addModal) closeAddModal();
+            if (resetModal && event.target == resetModal) closeResetModal();
+        }
+
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('a');
+            if (link && link.classList.contains('admin-menu-item')) {
+                const href = link.getAttribute('href');
+                if (href === '/logout') return;
+                e.preventDefault();
+                document.querySelectorAll('.admin-menu-item').forEach(el => el.classList.remove('active'));
+                link.classList.add('active');
+                const mainContent = document.querySelector('.admin-main');
+                mainContent.style.opacity = '0.6';
+                fetch(href)
+                    .then(response => response.text())
+                    .then(html => {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const newMain = doc.querySelector('.admin-main');
+                        if (newMain) mainContent.innerHTML = newMain.innerHTML;
+                        mainContent.style.opacity = '1';
+                        history.pushState(null, '', href);
+                    })
+                    .catch(err => {
+                        console.error('Navigation error:', err);
+                        location.href = href;
+                    });
+            }
+        });
+
+        window.addEventListener('popstate', function () {
+            location.reload();
+        });
+
+        // 页面跳转逻辑
+        function jumpToPage(path, inputId, extraParams) {
+            const input = document.getElementById(inputId);
+            if (input && input.value) {
+                let page = parseInt(input.value);
+                if (page < 1) page = 1;
+                // 更新：带上搜索/排序参数
+                let targetUrl = path + '?page=' + page;
+                if (extraParams) {
+                    targetUrl += extraParams;
+                }
+                window.location.href = targetUrl;
+            }
+        }
+
+        // 回到顶部逻辑
+        const backToTopBtn = document.getElementById('backToTop');
+        const scrollContainer = document.documentElement; // html element for scrolling
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                backToTopBtn.classList.add('show');
+            } else {
+                backToTopBtn.classList.remove('show');
+            }
+        });
+
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // 无刷新排序：状态与入口
+        window.ADMIN_SORT = '<%= typeof sort !== "undefined" ? sort : "id_desc" %>';
+        window.ADMIN_PAGE = <%= typeof currentPage !== "undefined" ? currentPage : 1 %>;
+
+        // 绑定箭头点击（垂直方向）
+        document.addEventListener('click', function (e) {
+            const a = e.target.closest('.js-sort-arrow');
+            if (!a) return;
+            e.preventDefault();
+
+            const arrowSort = a.getAttribute('data-sort'); // clicks_asc | clicks_desc
+            const nextSort = (window.ADMIN_SORT === arrowSort) ? 'id_desc' : arrowSort;
+            fetchAndRenderLinks(nextSort, window.ADMIN_PAGE);
+        });
+
+        async function fetchAndRenderLinks(sort, page) {
+            try {
+                // 新增：获取当前 URL 的搜索参数
+                const urlParams = new URLSearchParams(window.location.search);
+                const search = urlParams.get('search') || '';
+
+                const res = await fetch(`/admin/links?sort=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}&search=${encodeURIComponent(search)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                if (!data.success) return;
+
+                window.ADMIN_SORT = data.sort || 'id_desc';
+                window.ADMIN_PAGE = data.currentPage || 1;
+
+                const tbody = document.querySelector('.admin-table tbody');
+                const selectAll = document.getElementById('selectAll');
+                if (!tbody) return;
+
+                // 重绘表格行
+                tbody.innerHTML = (data.links || []).map(buildRowHtml).join('') || '';
+
+                // 重置批量逻辑视觉状态
+                if (selectAll) selectAll.checked = false;
+                if (typeof updateBatchBtn === 'function') updateBatchBtn();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // 根据返回数据构建行（与现有结构一致）
+        function buildRowHtml(link) {
+            const esc = (s) => (s ?? '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const iconHtml = link.icon ? `<img src="${esc(link.icon)}" class="table-icon" onerror="this.style.display='none'">` : '';
+            return `
+                <tr>
+                    <td style="text-align: center;">
+                        <input type="checkbox" class="select-item" value="${link.id}" onclick="updateBatchBtn()">
+                    </td>
+                    <td class="text-muted">#${link.id}</td>
+                    <td style="max-width: 300px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            ${iconHtml}
+                            <div style="overflow:hidden; flex:1;">
+                                <div style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(link.title)}">
+                                    ${esc(link.title)}
+                                </div>
+                                <a href="${esc(link.url)}" target="_blank" class="table-link"
+                                   style="display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
+                                   title="${esc(link.url)}">
+                                   ${esc(link.url)}
+                                </a>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="status-badge badge-blue">${esc(link.category || '')}</span></td>
+                    <td class="text-muted" style="font-size:13px;">
+                        <div title="总点击"><i class="fas fa-eye"></i> ${link.clicks || 0}</div>
+                    </td>
+                    <td style="text-align:right;">
+                        <button type="button" class="btn-icon btn-edit"
+                            data-id="${link.id}"
+                            data-title="${esc(link.title)}"
+                            data-url="${esc(link.url)}"
+                            data-icon="${esc(link.icon || '')}"
+                            data-category="${esc(link.category || '')}"
+                            onclick="openEditModal(this)">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <form action="/admin/delete/${link.id}" method="POST" style="display:inline;" onsubmit="return confirm('确定删除？');">
+                            <button type="submit" class="btn-icon btn-delete"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            `;
+        }
+    </script>
+</body>
+
+</html>

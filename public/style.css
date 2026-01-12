@@ -1,0 +1,1179 @@
+:root {
+    /* Global Variables */
+    --font-heading: "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-body: "PingFang SC", "Microsoft YaHei", sans-serif;
+
+    /* === Frontend Light Theme (Optimized Colors) === */
+    /* 背景色：加深背景色，形成明显的灰蓝色调，与白色卡片形成对比 */
+    --bg-body: #eaeff5;
+    /* Sidebar & Card Backgrounds */
+    --bg-sidebar: #ffffff;
+    --bg-card: #ffffff;
+    /* Input Background */
+    --bg-input: #f8fafc;
+
+    /* 字体颜色优化 */
+    --text-main: #1e293b;
+    /* Slate 800 */
+    --text-muted: #64748b;
+    /* Slate 500 */
+
+    /* 边框颜色 */
+    --border-color: #cbd5e1;
+
+    /* 主色调：保持明亮蓝色 */
+    --primary-color: #3b82f6;
+    /* Blue 500 */
+    --primary-hover: #2563eb;
+    /* Blue 600 */
+
+    /* 阴影优化：增强卡片立体感 */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+    /* Shared Colors */
+    --danger-color: #ef4444;
+    --success-color: #10b981;
+    --warning-color: #f59e0b;
+}
+
+/* =========================================
+   Admin & Login Dark Theme Variables (Scoped)
+   ========================================= */
+.admin-layout,
+.login-container {
+    --bg-body: #0f172a;
+    /* Slate 900 */
+    --bg-sidebar: #1e293b;
+    /* Slate 800 */
+    --bg-card: #1e293b;
+    /* Slate 800 */
+    --bg-input: #0f172a;
+    /* Darker input background */
+
+    --text-main: #f8fafc;
+    /* Slate 50 */
+    --text-muted: #94a3b8;
+    /* Slate 400 */
+
+    --border-color: #334155;
+    /* Slate 700 */
+
+    --primary-color: #6366f1;
+    /* Indigo 500 */
+    --primary-hover: #4f46e5;
+    /* Indigo 600 */
+
+    /* Shadows adapted for dark mode */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
+}
+
+/* 回到顶部按钮 - 通用样式 */
+.back-to-top {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 45px;
+    height: 45px;
+    background-color: var(--primary-color);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 999;
+}
+
+.back-to-top.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.back-to-top:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-3px);
+}
+
+/* Base Styles */
+html {
+    overflow-y: scroll;
+}
+
+body {
+    font-family: var(--font-body);
+    margin: 0;
+    padding: 0;
+    color: var(--text-main);
+    background-color: var(--bg-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+}
+
+a {
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+a:hover {
+    color: var(--primary-hover);
+}
+
+/* Background Image Setting - Removed Image, used Pure Color */
+.bg-image {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background: var(--bg-body);
+    /* Pure color background based on context (Light/Dark) */
+    z-index: -2;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+}
+
+/* =========================================
+   Frontend Layout (Homepage & Request)
+   ========================================= */
+
+/* Main Container */
+.container {
+    /* 取消固定最大宽度，让容器始终撑满剩余视口宽度，
+       这样无论页面如何缩放，容器边缘（外边框）始终贴合浏览器窗口边缘 */
+    max-width: none;
+    margin: 0;
+    /* 改为 auto 以适应 padding-left 变化，防止页面缩放时与 padding 冲突导致横向滚动条 */
+    width: auto;
+    padding: 10px;
+    padding-top: 10px;
+    min-height: 100vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    /* Ensure content stacks clearly */
+    gap: 10px;
+    transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* 新增：确保在最大宽度和padding存在时，内容不会溢出屏幕 */
+    overflow-x: hidden;
+}
+
+/* Apply padding to container when sidebar exists */
+body:has(.sidebar) .container,
+.has-sidebar .container {
+    /* 220px sidebar width + 30px gap */
+    padding-left: 250px;
+    width: auto;
+    /* Allow width to flow */
+}
+
+/* Ensure padding adjusts when sidebar collapses */
+body:has(.sidebar.collapsed) .container,
+.has-sidebar.sidebar-collapsed .container {
+    /* 48px collapsed width + 30px gap */
+    padding-left: 78px;
+}
+
+/* Sidebar (Frontend) - Light & Clean */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 220px;
+    background: var(--bg-sidebar);
+    /* 增加侧边栏右侧边框对比度 */
+    border-right: 1px solid #e2e8f0;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
+    /* Very subtle shadow */
+    z-index: 100;
+    /* 修改：调整 padding，右侧留出空间给 Toggle，防止内容遮挡点击 */
+    padding: 40px 0 40px 16px;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), padding 0.4s ease;
+    /* 关键修复：防止 padding 撑大宽度导致遮挡内容 */
+    box-sizing: border-box;
+    overflow: hidden;
+    /* Ensure content is visually clipped during transition */
+    white-space: nowrap;
+    /* Prevent text wrapping */
+}
+
+/* Frontend Sidebar Collapsed State */
+.sidebar.collapsed {
+    width: 28px;
+    padding: 24px 0px;
+    /* Reduced padding effectively hides content space */
+    box-sizing: border-box;
+}
+
+/* Transition for elements that disappear */
+.sidebar-nav,
+.top-info,
+.date .ip-address {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+    /* Prevent squashing: force min-width so they slide out instead of shrinking */
+    min-width: 180px;
+}
+
+.sidebar.collapsed .sidebar-nav,
+.sidebar.collapsed .top-info,
+.sidebar.collapsed .date {
+    opacity: 0;
+    transform: translateX(-15px);
+    pointer-events: none;
+    /* Disable interaction when hidden */
+    transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+    /* We don't use display: none to allow animation */
+}
+
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    /* 新增：右侧内边距移到这里，确保不盖住 Toggle */
+    padding-right: 16px;
+
+    /* 隐藏滚动条但保留功能 */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE/Edge */
+}
+
+/* Chrome/Safari/Webkit 隐藏滚动条 */
+.sidebar-nav::-webkit-scrollbar {
+    display: none;
+    width: 0 !important;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    /* 居中显示 */
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.sidebar-link:hover {
+    background: #e0e7ff;
+    /* 加深悬停背景色，提升对比 */
+    color: var(--primary-color);
+    /* 悬停时文本略微放大 */
+    transform: scale(1.02);
+    font-weight: 600;
+}
+
+.sidebar.collapsed .sidebar-link {
+    justify-content: center;
+    padding: 12px 0;
+}
+
+.sidebar-link i {
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sidebar.collapsed .sidebar-link i {
+    margin: 0;
+    font-size: 18px;
+}
+
+/* Sidebar Toggle Strip */
+.sidebar-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    /* 略微加宽点击区域 */
+    /* Clickable strip on the right edge */
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    opacity: 0.5;
+    transition: 0.2s;
+    z-index: 105;
+    /* 确保层级高于内容 */
+}
+
+.sidebar-toggle:hover {
+    background: rgba(0, 0, 0, 0.03);
+    /* Subtle hover for light mode */
+    opacity: 1;
+    color: var(--primary-color);
+}
+
+.sidebar.collapsed .sidebar-toggle {
+    right: 0;
+    background: rgba(0, 0, 0, 0.01);
+}
+
+/* Top Info (Clock) - Now Dark Text on Light BG */
+.top-info {
+    /* margin-bottom 移交给父布局控制 */
+    margin-bottom: 0;
+    /* Reduced specific margin as container has gap */
+    color: var(--text-main);
+    animation: fadeInUp 0.6s ease-out;
+    display: flex;
+    align-items: flex-end;
+    transition: opacity 0.2s;
+}
+
+.clock {
+    font-size: 3.0rem;
+    /* Increased from 3.5rem */
+    font-weight: 700;
+    line-height: 1;
+    /* Remove shadow for clean look */
+    text-shadow: none;
+    color: var(--text-main);
+}
+
+.date {
+    font-size: 1.0rem;
+    color: var(--text-muted);
+    margin-left: 10px;
+}
+
+/* New: Top Bar Layout containing Clock & Search */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    /* 适配小屏幕 */
+    gap: 20px;
+}
+
+/* New Search Box Styles */
+.main-search-container {
+    position: relative;
+    width: 280px;
+    max-width: 100%;
+}
+
+.main-search-input {
+    width: 100%;
+    padding: 12px 16px 12px 42px;
+    /* 左侧留出图标位置 */
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 50px;
+    /* 圆润的胶囊状 */
+    font-size: 14px;
+    color: var(--text-main);
+    outline: none;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.main-search-input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary-color);
+    /* 搜索Logo颜色 */
+    font-size: 15px;
+    pointer-events: none;
+}
+
+/* Mobile responsive for top bar */
+@media (max-width: 768px) {
+    .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .main-search-container {
+        width: 100%;
+    }
+}
+
+/* Category Sections - Clean Card Style */
+.category-section {
+    /* 修改：背景改为透明，去除大白块，让卡片直接浮在背景上，增加层次感 */
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin-bottom: 30px;
+    scroll-margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: none;
+
+    /* 滚动动画初始状态 */
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: opacity, transform;
+}
+
+/* 滚动动画可见状态 */
+.category-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Category Title */
+.category-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* 新增：左侧装饰条，增强标题识别度 */
+    padding-left: 12px;
+    border-left: 4px solid var(--primary-color);
+    margin-left: 4px;
+}
+
+/* 隐藏原有图标，使用左侧边框作为装饰 */
+.category-title i {
+    color: var(--primary-color);
+    display: none;
+}
+
+/* Links Grid */
+.links-grid {
+    display: grid;
+    /* 缩小最小宽度从 200px 到 150px，使每个网站卡片更小，同屏显示更多列 */
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    /* 稍微减小间距 */
+    width: 100%;
+    /* Ensure grid takes full width */
+}
+
+/* Link Card - Clean White Style */
+.link-card {
+    background: #ffffff;
+    /* 增加边框颜色深度 */
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    color: var(--text-main);
+    /* Ensure card height is consistent */
+    height: 100%;
+    min-height: 80px;
+    box-sizing: border-box;
+    /* 默认带轻微阴影 */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+/* Hover State - Shadow lift, no color change */
+.link-card:hover {
+    background: #ffffff;
+    transform: translateY(-4px);
+    border-color: var(--primary-color);
+    box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+    /* 加深浮起阴影 */
+    color: var(--text-main);
+}
+
+/* Link Icon */
+.link-icon,
+.link-icon-placeholder {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    object-fit: cover;
+    transition: transform 0.2s;
+    border: 1px solid #f1f5f9;
+    /* Subtle border for icons */
+}
+
+.link-card:hover .link-icon,
+.link-card:hover .link-icon-placeholder {
+    transform: scale(1.05);
+}
+
+.link-icon {
+    background: #f8fafc;
+}
+
+.link-icon-placeholder {
+    background: var(--primary-color);
+    color: #fff;
+    border: none;
+    /* ...existing layout props */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 20px;
+}
+
+.link-title {
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-main);
+    transition: color 0.2s;
+}
+
+.link-card:hover .link-title {
+    color: var(--primary-color);
+    /* Highlight text color on hover */
+}
+
+/* Request Page Form Styles - Coordinated Light Theme */
+.container h1,
+.container h2 {
+    color: var(--text-main);
+    text-align: center;
+    margin-top: 40px;
+    margin-bottom: 30px;
+}
+
+.container form {
+    max-width: 900px;
+    /* 新增 width: 100% 确保在页面缩放导致视口变窄时，表单能自动缩小 */
+    width: 100%;
+    margin: 0 auto;
+    background: var(--bg-card);
+    padding: 40px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+    box-sizing: border-box;
+    /* 确保 padding 包含在 width 内 */
+}
+
+.container form label {
+    display: block;
+    color: var(--text-main);
+    /* Darker label for readability */
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.container form input,
+.container form textarea,
+.container form select {
+    width: 100%;
+    padding: 12px 16px;
+    background: #f8fafc;
+    /* Very light gray input bg */
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    box-sizing: border-box;
+    font-size: 14px;
+    outline: none;
+    transition: 0.2s;
+    margin-bottom: 20px;
+    font-family: inherit;
+}
+
+.container form input:focus,
+.container form textarea:focus,
+.container form select:focus {
+    background: #fff;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.container form button[type="submit"] {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary-color);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.container form button[type="submit"]:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+/* Footer */
+footer {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 40px 0;
+    font-size: 14px;
+}
+
+footer a {
+    color: var(--text-muted);
+    transition: 0.2s;
+}
+
+footer a:hover {
+    color: var(--primary-color);
+}
+
+/* Adjust Container when Sidebar is Collapsed on Frontend */
+body:has(.sidebar.collapsed) .container,
+.has-sidebar.sidebar-collapsed .container {
+    padding-left: 80px;
+    /* Collapsed width + small gap */
+}
+
+/* =========================================
+   Login & Admin Styles
+   ========================================= */
+
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: var(--bg-body);
+    /* Solid bg matching theme */
+}
+
+.login-box {
+    background: var(--bg-card);
+    width: 100%;
+    max-width: 400px;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border-color);
+    text-align: center;
+    animation: fadeInUp 0.5s ease-out;
+}
+
+.login-header {
+    margin-bottom: 30px;
+}
+
+.login-logo {
+    font-size: 48px;
+    color: var(--primary-color);
+    margin-bottom: 15px;
+}
+
+.login-title {
+    font-size: 24px;
+    color: var(--text-main);
+    margin: 0;
+    font-weight: 600;
+}
+
+.login-input,
+.admin-card input,
+.admin-card select,
+.modal-content input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+    outline: none;
+    background: var(--bg-input);
+    color: var(--text-main);
+    transition: all 0.2s;
+}
+
+.login-input:focus,
+.admin-card input:focus,
+.admin-card select:focus,
+.modal-content input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+.captcha-container {
+    display: flex;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.captcha-img {
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    height: 48px;
+    display: flex;
+    align-items: center;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--primary-color);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-btn:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background: var(--border-color);
+    color: var(--text-muted);
+}
+
+.btn-secondary:hover {
+    background: #475569;
+    color: var(--text-main);
+}
+
+.alert-box {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+}
+
+.alert-error {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+}
+
+/* Admin Layout */
+.admin-layout {
+    display: flex;
+    min-height: 100vh;
+    background: var(--bg-body);
+}
+
+.admin-sidebar {
+    width: 240px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: fixed;
+    height: 100vh;
+    left: 0;
+    top: 0;
+    z-index: 50;
+    transition: width 0.3s ease;
+}
+
+.admin-main {
+    flex: 1;
+    margin-left: 240px;
+    padding: 30px;
+    width: calc(100% - 240px);
+    box-sizing: border-box;
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+/* Admin Sidebar Elements */
+.admin-logo {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-color);
+    border-bottom: 1px solid var(--border-color);
+    gap: 10px;
+}
+
+.admin-menu {
+    padding: 20px 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.user-info-bar {
+    padding: 0 20px 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 10px;
+}
+
+.icon-link {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    transition: 0.2s;
+}
+
+.icon-link:hover {
+    background: var(--primary-color);
+    color: #fff;
+}
+
+.admin-menu-item {
+    padding: 12px 24px;
+    color: var(--text-muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    transition: 0.2s;
+    font-size: 14px;
+    border-right: 3px solid transparent;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.admin-menu-item:hover,
+.admin-menu-item.active {
+    color: #fff;
+    background: rgba(99, 102, 241, 0.1);
+    border-right-color: var(--primary-color);
+}
+
+.admin-menu-item i {
+    width: 24px;
+    text-align: center;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.sidebar-toggle-btn {
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-color);
+    background: transparent;
+    transition: 0.2s;
+}
+
+.sidebar-toggle-btn:hover {
+    color: var(--primary-color);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+/* Admin Content */
+.admin-header {
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.admin-header h2 {
+    margin: 0;
+    font-size: 24px;
+    color: var(--text-main);
+}
+
+.admin-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+    color: var(--text-main);
+}
+
+.card-header-title {
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+}
+
+/* Admin Table */
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th {
+    text-align: left;
+    padding: 16px;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-table td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 14px;
+    color: var(--text-main);
+    vertical-align: middle;
+}
+
+.admin-table tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-table tr:last-child td {
+    border-bottom: none;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.text-muted-dark {
+    color: #64748b !important;
+}
+
+.table-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #0f172a;
+}
+
+.table-link {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: 0.2s;
+}
+
+.table-link:hover {
+    color: var(--primary-color);
+}
+
+/* Buttons & Utils */
+.btn-icon {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: 0.2s;
+    border-radius: 6px;
+}
+
+.btn-icon:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--primary-color);
+}
+
+.btn-delete:hover {
+    color: var(--danger-color);
+}
+
+.btn-edit {
+    margin-right: 5px;
+}
+
+/* Modals */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    background-color: var(--bg-card);
+    margin: 10% auto;
+    padding: 32px;
+    border: 1px solid var(--border-color);
+    width: 90%;
+    max-width: 480px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    animation: modalFadeIn 0.3s;
+    color: var(--text-main);
+}
+
+.modal-title {
+    margin-top: 0;
+    margin-bottom: 24px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+}
+
+.modal-form-group {
+    margin-bottom: 24px;
+}
+
+.modal-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.close {
+    color: var(--text-muted);
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.close:hover {
+    color: var(--text-main);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Collapsed Sidebar */
+.admin-layout.collapsed .admin-sidebar {
+    width: 70px;
+}
+
+.admin-layout.collapsed .admin-main {
+    margin-left: 70px;
+    width: calc(100% - 70px);
+}
+
+.admin-layout.collapsed .logo-text,
+.admin-layout.collapsed .user-info-bar span,
+.admin-layout.collapsed .admin-menu-item span {
+    display: none;
+}
+
+.admin-layout.collapsed .admin-logo {
+    justify-content: center;
+}
+
+.admin-layout.collapsed .admin-menu-item {
+    justify-content: center;
+    padding: 14px 0;
+}
+
+.admin-layout.collapsed .admin-menu-item i {
+    margin-right: 0;
+    font-size: 20px;
+}
+
+.admin-layout.collapsed .user-info-bar {
+    justify-content: center;
+    padding: 0 0 20px;
+}
+
+.admin-layout.collapsed .sidebar-toggle-btn i {
+    font-size: 18px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {}
+
+@media (max-width: 768px) {
+    .admin-sidebar {
+        width: 0;
+        overflow: hidden;
+    }
+
+    .admin-main {
+        margin-left: 0;
+        width: 100%;
+        padding: 15px;
+    }
+
+    .admin-layout.mobile-open .admin-sidebar {
+        width: 240px;
+    }
+}

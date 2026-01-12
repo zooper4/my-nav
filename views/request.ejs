@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>申请增加网站</title>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <!-- 复用主页背景 -->
+    <div class="bg-image"></div>
+
+    <div class="container" style="justify-content: center; align-items: center; min-height: 100vh;">
+        <!-- Container form styles are now handled in style.css (.container form) -->
+        <form action="/request" method="POST">
+            <h2
+                style="margin-top: 0; text-align: center; margin-bottom: 30px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <i class="fas fa-plus-circle" style="color: var(--primary-color);"></i> 申请网站收录
+            </h2>
+
+            <!-- Inputs use classless structure but inherit form styles from CSS -->
+            <div style="margin-bottom: 20px;">
+                <label>网站名称</label>
+                <input type="text" name="title" required placeholder="例如：内部办公OA系统">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label>网站地址 (URL)</label>
+                <input type="url" name="url" required placeholder="http://">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label>建议分类</label>
+                <input type="text" name="category" placeholder="例如：业务系统" list="category-list">
+            </div>
+
+            <div style="margin-bottom: 30px;">
+                <label>申请理由/备注</label>
+                <textarea name="description" rows="3" placeholder="简述该网站用途..." style="resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit">提交申请</button>
+
+            <div style="text-align: center; margin-top: 25px;">
+                <a href="/" style="font-size: 14px; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fas fa-chevron-left"></i> 返回导航首页
+                </a>
+            </div>
+        </form>
+    </div>
+</body>
+
+</html>
