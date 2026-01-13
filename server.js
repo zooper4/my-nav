@@ -1,5 +1,5 @@
+const mysql = require('mysql2/promise');
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
 const bodyParser = require('body-parser');
 const session = require('express-session');
 const path = require('path');
@@ -9,13 +9,23 @@ const https = require('https');
 const http = require('http');
 const { URL } = require('url');
 const multer = require('multer'); // 引入 multer
+const config = require('./config'); // 新增：集中配置
 
 const app = express();
-const db = new sqlite3.Database('./nav.db');
+// 创建mysql数据库连接池
+const pool = mysql.createPool({
+    host: config.mysql.host,
+    port: config.mysql.port,
+    user: config.mysql.user,
+    password: config.mysql.password,
+    database: config.mysql.database,
+    ...config.mysql.pool,
+});
+
 // 修改：配置上传中间件，增加大小限制 (2MB)
 const upload = multer({
-    dest: 'uploads/',
-    limits: { fileSize: 2 * 1024 * 1024 } // 2MB limit
+    dest: config.upload.dest,
+    limits: config.upload.limits
 });
 
 // Middleware
@@ -24,7 +34,7 @@ app.use(express.static('public'));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json()); // 新增：解析 JSON 请求体，用于批量删除
 app.use(session({
-    secret: 'secret-key',
+    secret: config.server.sessionSecret,
     resave: false,
     saveUninitialized: true
 }));
@@ -141,53 +151,20 @@ async function processIcon(iconUrl, siteUrl = '') {
     return iconUrl;
 }
 
-// Database Init
-db.serialize(() => {
-    db.run("CREATE TABLE IF NOT EXISTS links (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, url TEXT, icon TEXT, category TEXT, tags TEXT, clicks INTEGER DEFAULT 0, create_time DATETIME DEFAULT CURRENT_TIMESTAMP, update_time DATETIME DEFAULT CURRENT_TIMESTAMP)");
-
-    // users 表增加 salt 字段，初始创建时包含
-    db.run("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, password TEXT, salt TEXT, create_time DATETIME DEFAULT CURRENT_TIMESTAMP, update_time DATETIME DEFAULT CURRENT_TIMESTAMP)");
-
-    db.run("CREATE TABLE IF NOT EXISTS daily_clicks (link_id INTEGER, date TEXT, count INTEGER, create_time DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (link_id, date))");
-    db.run("CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, url TEXT, category TEXT, description TEXT, timestamp INTEGER, status TEXT DEFAULT 'pending')");
-
-    // 日志表
-    db.run("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, action TEXT, details TEXT, ip TEXT, timestamp INTEGER)");
-
-    // Migration: 检查 links 表
-    db.all("PRAGMA table_info(links)", (err, rows) => {
-        const columns = rows.map(r => r.name);
-        if (!columns.includes('tags')) {
-            db.run("ALTER TABLE links ADD COLUMN tags TEXT");
-        }
-        if (!columns.includes('clicks')) {
-            db.run("ALTER TABLE links ADD COLUMN clicks INTEGER DEFAULT 0");
-        }
-    });
-
-    // Migration: 检查 users 表是否包含 salt，如果没有则添加
-    db.all("PRAGMA table_info(users)", (err, rows) => {
-        const columns = rows.map(r => r.name);
-        if (!columns.includes('salt')) {
-            db.run("ALTER TABLE users ADD COLUMN salt TEXT");
-            console.log("Migration: Added 'salt' column to users table.");
-            // 注意：存量明文密码在升级后将无法直接登录，建议重置或通知管理员处理
-        }
-    });
-
-    // Check and Insert default admin
-    db.get("SELECT * FROM users WHERE username = 'admin'", (err, row) => {
-        if (!row) {
-            // 默认密码 123456
-            // 前端计算: sha256('123456')
-            const clientHash = sha256('123456');
-            const salt = generateSalt();
-            const dbHash = computeBackendHash(clientHash, salt);
-
-            db.run("INSERT INTO users (username, password, salt) VALUES ('admin', ?, ?)", [dbHash, salt]);
-            console.log("Default admin created (password: 123456)");
-        }
-    });
+// 用户初始化
+pool.query("SELECT * FROM users WHERE username = 'admin'").then(async ([rows]) => {
+    if (rows.length === 0) {
+        // 默认密码 123456
+        // 前端计算: sha256('123456')
+        const clientHash = sha256('123456');
+        const salt = generateSalt();
+        // 后端合并计算前端hash+盐
+        const dbHash = computeBackendHash(clientHash, salt);
+        await pool.execute("INSERT INTO users (username, password, salt) VALUES ('admin', ?, ?)", [dbHash, salt]);
+        console.log("Default admin created (password: 123456)");
+    }
+}).catch(err => {
+    console.error("Create admin user error:", err);
 });
 
 // 全局日志记录函数
@@ -201,7 +178,7 @@ function logAction(req, action, details) {
     }
     const timestamp = Date.now();
 
-    db.run("INSERT INTO logs (user_id, username, action, details, ip, timestamp) VALUES (?, ?, ?, ?, ?, ?)",
+    pool.execute("INSERT INTO logs (user_id, username, action, details, ip, timestamp) VALUES (?, ?, ?, ?, ?, ?)",
         [userId, username, action, details, clientIp, timestamp],
         (err) => {
             if (err) console.error("Logging error:", err);
@@ -239,8 +216,8 @@ app.get('/', (req, res) => {
     const dateObj = new Date();
     const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
 
-    db.all("SELECT * FROM links", (err, rows) => {
-        db.all("SELECT link_id, count FROM daily_clicks WHERE date = ?", [today], (err, dailyRows) => {
+    pool.query("SELECT * FROM links").then(async ([rows, fields]) => {
+        pool.query("SELECT link_id, count FROM daily_clicks WHERE date = ?", [today]).then(([dailyRows, fields]) => {
             const dailyMap = {};
             if (dailyRows) {
                 dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
@@ -274,6 +251,7 @@ app.post('/request', (req, res) => {
     url = sanitizeUrl(url, 500);
     category = sanitizeStr(category, 50);
     description = sanitizeStr(description, 500);
+    // console.log(`Request submission: title=${title}, url=${url}, category=${category}`);
 
     const timestamp = Date.now();
 
@@ -284,13 +262,13 @@ app.post('/request', (req, res) => {
         return res.send('<script>alert("提交的 URL 包含不安全内容");history.back();</script>');
     }
 
-    db.run("INSERT INTO requests (title, url, category, description, timestamp) VALUES (?, ?, ?, ?, ?)",
+    pool.execute("INSERT INTO requests (title, url, category, description, timestamp) VALUES (?, ?, ?, ?, ?)",
         [title, url, category, description, timestamp],
         (err) => {
-            if (err) return res.status(500).send("服务器错误");
+            if (err) return res.status(500).send("服务器错误")
+        }).then(() => {
             res.send("<script>alert('您的申请已提交，等待管理员审核。'); window.location.href='/';</script>");
-        }
-    );
+        });
 });
 
 // 网址计数及跳转路由
@@ -303,21 +281,19 @@ app.get('/click/:id', (req, res) => {
     if (!req.session.clickedLinks) req.session.clickedLinks = {};
     const lastClickTime = req.session.clickedLinks[idNum];
 
-    db.get("SELECT url FROM links WHERE id = ?", [idNum], (err, row) => {
-        if (err || !row || !row.url) return res.redirect('/');
-        let targetUrl = row.url;
+    pool.query("SELECT url FROM links WHERE id = ?", [idNum]).then(([rows, fields]) => {
+        if (rows.length === 0 || !rows[0].url) return res.redirect('/');
+        let targetUrl = rows[0].url;
         if (!targetUrl.match(/^https?:\/\//i)) targetUrl = 'http://' + targetUrl;
         if (lastClickTime && (now - lastClickTime < 10000)) return res.redirect(targetUrl);
         req.session.clickedLinks[idNum] = now;
-        db.serialize(() => {
-            db.run("UPDATE links SET clicks = clicks + 1 WHERE id = ?", [idNum]);
-            db.get("SELECT count FROM daily_clicks WHERE link_id = ? AND date = ?", [idNum, today], (err, row) => {
-                if (row) {
-                    db.run("UPDATE daily_clicks SET count = count + 1 WHERE link_id = ? AND date = ?", [idNum, today]);
-                } else {
-                    db.run("INSERT INTO daily_clicks (link_id, date, count) VALUES (?, ?, 1)", [idNum, today]);
-                }
-            });
+        pool.execute("UPDATE links SET clicks = clicks + 1 WHERE id = ?", [idNum]);
+        pool.query("SELECT count FROM daily_clicks WHERE link_id = ? AND date = ?", [idNum, today]).then(([dailyRows, fields]) => {
+            if (dailyRows.length > 0) {
+                pool.execute("UPDATE daily_clicks SET count = count + 1 WHERE link_id = ? AND date = ?", [idNum, today]);
+            } else {
+                pool.execute("INSERT INTO daily_clicks (link_id, date, count) VALUES (?, ?, 1)", [idNum, today]);
+            }
         });
         res.redirect(targetUrl);
     });
@@ -363,21 +339,19 @@ app.post('/login', (req, res) => {
         return respondError('请输入用户名和密码');
     }
 
-    db.get("SELECT * FROM users WHERE username = ?", [username], (err, row) => {
+    pool.query("SELECT * FROM users WHERE username = ?", [username]).then(([rows, fields]) => {
         let isValid = false;
+        let row;
 
-        if (row) {
-            // 兼容性判断：如果数据库里没有salt（旧数据），或者密码不是sha256长度（旧明文）
-            // 注意：如果密码是旧明文，前端传来的却是hash，这里肯定匹配不上，属于预期内的“强制升级导致失效”
-            // 只有正确的哈希+盐匹配才能通过
+        if (rows.length > 0) {
+            row = rows[0];
+            // 正确的哈希+盐匹配才能通过
             if (row.salt) {
                 const computedHash = computeBackendHash(clientHash, row.salt);
                 if (computedHash === row.password) {
                     isValid = true;
                 }
             } else {
-                // 如果是极老版本的无盐明文密码，出于安全，这里建议直接拒绝，
-                // 或者在这里简单比对 row.password === clientHash (但这要求前端此时传明文，会破坏逻辑统一性)
                 // 简单起见，这里只处理新安全逻辑。旧账号需管理员重置。
                 console.warn(`User ${username} has legacy password format, login rejected.`);
             }
@@ -410,8 +384,8 @@ app.post('/login/reset', (req, res) => {
         return res.json({ success: false, message: '请输入用户名' });
     }
 
-    db.get("SELECT * FROM users WHERE username = ?", [username], (err, row) => {
-        if (!row) {
+    pool.query("SELECT * FROM users WHERE username = ?", [username]).then(([rows, fields]) => {
+        if (rows.length === 0) {
             return res.json({ success: false, message: '用户不存在' });
         }
 
@@ -419,11 +393,7 @@ app.post('/login/reset', (req, res) => {
         const salt = generateSalt();
         const dbHash = computeBackendHash(clientHash, salt);
 
-        db.run("UPDATE users SET password = ?, salt = ? WHERE username = ?", [dbHash, salt, username], (err) => {
-            if (err) {
-                console.error(err);
-                return res.json({ success: false, message: '重置失败，服务器错误' });
-            }
+        pool.execute("UPDATE users SET password = ?, salt = ? WHERE username = ?", [dbHash, salt, username]).then(() => {
             logAction(req, 'RESET_PASSWORD', '登录页重置密码: ' + username); // 记录重置密码
             // 重置成功，为了安全消耗掉验证码
             delete req.session.captcha;
@@ -458,21 +428,11 @@ app.get('/admin', requireLogin, (req, res) => {
     const dateObj = new Date();
     const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
 
-    db.get(`SELECT count(*) as count FROM links ${whereClause}`, params, (err, row) => {
-        if (err) {
-            console.error(err);
-            return res.render('admin', { links: [], currentPath: '/admin', currentPage: 1, totalPages: 1, sort, search, keepParams: '' });
-        }
-
-        const totalCount = row.count;
+    pool.query(`SELECT count(*) as count FROM links ${whereClause}`, params).then(([rows, fields]) => {
+        const totalCount = rows.length;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        db.all(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset], (err, links) => {
-            if (err) {
-                console.error(err);
-                return res.render('admin', { links: [], currentPath: '/admin', currentPage: 1, totalPages: 1, sort, search, keepParams: '' });
-            }
-
+        pool.query(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]).then(([links, fields]) => {
             // 构建保留参数字符串(用于分页链接)
             const queryParams = new URLSearchParams();
             if (search) queryParams.set('search', search);
@@ -495,7 +455,7 @@ app.get('/admin', requireLogin, (req, res) => {
             const ids = links.map(l => l.id);
             const placeholders = ids.map(() => '?').join(',');
 
-            db.all(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids], (err, dailyRows) => {
+            pool.query(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids]).then(([dailyRows, fields]) => {
                 const dailyMap = {};
                 if (dailyRows) dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
                 links.forEach(link => link.today_clicks = dailyMap[link.id] || 0);
@@ -537,22 +497,18 @@ app.get('/admin/links', requireLogin, (req, res) => {
     const dateObj = new Date();
     const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
 
-    db.get(`SELECT count(*) as count FROM links ${whereClause}`, params, (err, row) => {
-        if (err) return res.json({ success: false, message: 'DB_ERROR' });
-
-        const totalCount = row.count || 0;
+    pool.query(`SELECT count(*) as count FROM links ${whereClause}`, params).then(([rows, fields]) => {
+        const totalCount = rows[0] ? rows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        db.all(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset], (err2, links = []) => {
-            if (err2) return res.json({ success: false, message: 'DB_ERROR' });
-
+        pool.query(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]).then(([links, fields]) => {
             if (links.length === 0) {
                 return res.json({ success: true, links: [], currentPage: page, totalPages, sort, search });
             }
 
             const ids = links.map(l => l.id);
             const placeholders = ids.map(() => '?').join(',');
-            db.all(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids], (err3, dailyRows = []) => {
+            pool.query(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids]).then(([dailyRows, fields]) => {
                 const dailyMap = {};
                 dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
                 links.forEach(link => link.today_clicks = dailyMap[link.id] || 0);
@@ -569,11 +525,11 @@ app.get('/admin/requests', requireLogin, (req, res) => {
     const limit = 10;
     const offset = (page - 1) * limit;
 
-    db.get("SELECT count(*) as count FROM requests", (err, row) => {
-        const totalCount = row ? row.count : 0;
+    pool.query("SELECT count(*) as count FROM requests").then(([rows, fields]) => {
+        const totalCount = rows[0] ? rows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        db.all("SELECT * FROM requests ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset], (err, rows) => {
+        pool.query("SELECT * FROM requests ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset]).then(([rows, fields]) => {
             res.render('admin', {
                 requests: rows || [],
                 currentPath: '/admin/requests',
@@ -589,13 +545,16 @@ app.get('/admin/users', requireLogin, requireSuperAdmin, (req, res) => {
     const limit = 10;
     const offset = (page - 1) * limit;
 
-    db.get("SELECT count(*) as count FROM users", (err, row) => {
-        const totalCount = row ? row.count : 0;
+    pool.query("SELECT count(*) as count FROM users").then(([rows, fields]) => {
+        const totalCount = rows[0] ? rows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
         // 注意：这里我们不需要分页特别复杂，但为了统一体验还是加上
-        db.all("SELECT id, username FROM users LIMIT ? OFFSET ?", [limit, offset], (err, rows) => {
-            if (err) return res.redirect('/admin');
+        pool.query("SELECT id, username FROM users LIMIT ? OFFSET ?", [limit, offset]
+            // (err) => {
+            //     return res.redirect('/admin');
+            // }
+        ).then(([rows, fields]) => {
             res.render('admin', {
                 users: rows,
                 currentPath: '/admin/users',
@@ -612,12 +571,11 @@ app.get('/admin/logs', requireLogin, requireSuperAdmin, (req, res) => {
     const limit = 20; // 日志每页显示多一点
     const offset = (page - 1) * limit;
 
-    db.get("SELECT count(*) as count FROM logs", (err, row) => {
-        const totalCount = row ? row.count : 0;
+    pool.query("SELECT count(*) as count FROM logs").then(([rows, fields]) => {
+        const totalCount = rows[0] ? rows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        db.all("SELECT * FROM logs ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset], (err, rows) => {
-            if (err) return res.redirect('/admin');
+        pool.query("SELECT * FROM logs ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset]).then(([rows, fields]) => {
             res.render('admin', {
                 logs: rows || [],
                 currentPath: '/admin/logs',
@@ -643,11 +601,11 @@ app.post('/admin/password', requireLogin, (req, res) => {
         return res.json({ success: false, message: "请输入旧密码和新密码" });
     }
 
-    db.get("SELECT * FROM users WHERE id = ?", [userId], (err, user) => {
-        if (err || !user) {
+    pool.query("SELECT * FROM users WHERE id = ?", [userId]).then(([rows, fields]) => {
+        if (rows.length === 0 || !rows[0]) {
             return res.json({ success: false, message: "用户异常" });
         }
-
+        const user = rows[0];
         // 验证旧密码：此时 oldPassword 已经是前端传来的哈希值
         const computedOldHash = computeBackendHash(oldPassword, user.salt);
         if (computedOldHash !== user.password) {
@@ -659,11 +617,12 @@ app.post('/admin/password', requireLogin, (req, res) => {
         // newPassword 也是前端传来的哈希值
         const newDbHash = computeBackendHash(newPassword, newSalt);
 
-        db.run("UPDATE users SET password = ?, salt = ? WHERE id = ?", [newDbHash, newSalt, userId], (err) => {
+        pool.execute("UPDATE users SET password = ?, salt = ? WHERE id = ?", [newDbHash, newSalt, userId], (err) => {
             if (err) {
                 console.error(err);
                 return res.json({ success: false, message: "修改失败，服务器错误" });
             }
+        }).then(() => {
             logAction(req, 'CHANGE_PASSWORD', '修改自己的密码'); // 记录修改密码
             // 修改成功后不再强制登出，直接返回成功信息
             res.json({ success: true, message: "密码修改成功" });
@@ -684,7 +643,7 @@ app.post('/admin/users/add', requireLogin, requireSuperAdmin, (req, res) => {
         // 第三步：计算后端存储哈希
         const dbHash = computeBackendHash(clientHash, salt);
 
-        db.run("INSERT INTO users (username, password, salt) VALUES (?, ?, ?)", [username, dbHash, salt], (err) => {
+        pool.execute("INSERT INTO users (username, password, salt) VALUES (?, ?, ?)", [username, dbHash, salt]).then(() => {
             logAction(req, 'ADD_USER', `添加管理员: ${username}`); // 记录添加用户
             res.redirect('/admin/users');
         });
@@ -698,9 +657,9 @@ app.post('/admin/users/delete', requireLogin, requireSuperAdmin, (req, res) => {
     const id = parseInt(req.body.id);
     if (id && id !== req.session.user.id) {
         // 先查后删以记录用户名
-        db.get("SELECT username FROM users WHERE id = ?", [id], (err, row) => {
-            const targetName = row ? row.username : "Unknown ID:" + id;
-            db.run("DELETE FROM users WHERE id = ?", [id], (err) => {
+        pool.query("SELECT username FROM users WHERE id = ?", [id]).then(([rows, fields]) => {
+            const targetName = rows[0] ? rows[0].username : "Unknown ID:" + id;
+            pool.execute("DELETE FROM users WHERE id = ?", [id]).then(() => {
                 logAction(req, 'DELETE_USER', `删除管理员: ${targetName}`); // 记录删除用户
                 res.redirect('/admin/users');
             });
@@ -723,12 +682,12 @@ app.post('/admin/users/reset-password', requireLogin, requireSuperAdmin, (req, r
     // 计算数据库存储哈希
     const dbHash = computeBackendHash(password, salt);
 
-    db.run("UPDATE users SET password = ?, salt = ? WHERE id = ?", [dbHash, salt, id], (err) => {
+    pool.execute("UPDATE users SET password = ?, salt = ? WHERE id = ?", [dbHash, salt, id], (err) => {
         if (err) {
             console.error(err);
             return res.json({ success: false, message: "重置失败" });
         }
-
+    }).then(() => {
         // 简单记录ID，如果需要用户名需要额外查询
         logAction(req, 'CHANGE_PASSWORD', `admin更改用户ID:${id} 的密码`);
 
@@ -742,26 +701,22 @@ app.post('/admin/requests/handle', requireLogin, (req, res) => {
     const reqId = parseInt(id, 10);
     if (!reqId) return res.redirect('/admin/requests');
     if (action === 'approve') {
-        db.get("SELECT * FROM requests WHERE id = ?", [reqId], (err, row) => {
-            if (err || !row) return res.redirect('/admin/requests');
+        pool.query("SELECT * FROM requests WHERE id = ?", [reqId]).then(([rows, fields]) => {
+            if (rows.length === 0 || !rows[0]) return res.redirect('/admin/requests');
+            const row = rows[0];
             // 审批时暂不处理图标下载，保持原样，或后续编辑时处理
-            db.run("INSERT INTO links (title, url, category, tags, clicks) VALUES (?, ?, ?, ?, 0)",
-                [row.title, row.url, row.category || '未分类', ''],
-                (insertErr) => {
-                    if (!insertErr) {
-                        // db.run("DELETE FROM requests WHERE id = ?", [reqId]);
-                        db.run("UPDATE requests SET status = 'approved' WHERE id = ?", [reqId]);
-                        logAction(req, 'APPROVE_REQUEST', `通过收录申请: ${row.title} (${row.url})`);
-                    }
+            pool.execute("INSERT INTO links (title, url, category, tags, clicks) VALUES (?, ?, ?, ?, 0)",
+                [row.title, row.url, row.category || '未分类', '']).then(() => {
+                    pool.execute("UPDATE requests SET status = 'approved' WHERE id = ?", [reqId]);
+                    logAction(req, 'APPROVE_REQUEST', `通过收录申请: ${row.title} (${row.url})`);
                     res.redirect('/admin/requests');
-                }
-            );
+                });
         });
     } else if (action === 'reject') {
         // 先查后删以记录
-        db.get("SELECT title, url FROM requests WHERE id = ?", [reqId], (err, row) => {
-            const info = row ? `${row.title}` : `ID:${reqId}`;
-            db.run("UPDATE requests SET status = 'rejected' WHERE id = ?", [reqId], (err) => {
+        pool.query("SELECT title, url FROM requests WHERE id = ?", [reqId]).then(([rows, fields]) => {
+            const info = rows[0] ? `${rows[0].title}` : `ID:${reqId}`;
+            pool.execute("UPDATE requests SET status = 'rejected' WHERE id = ?", [reqId]).then(() => {
                 logAction(req, 'REJECT_REQUEST', `拒绝收录申请: ${info}`);
                 res.redirect('/admin/requests');
             });
@@ -793,9 +748,8 @@ app.post('/admin/add', requireLogin, async (req, res) => {
         console.error("Icon process error:", e);
     }
 
-    db.run("INSERT INTO links (title, url, icon, category, tags) VALUES (?, ?, ?, ?, ?)",
-        [title, url, finalIcon, category, tags],
-        (err) => {
+    pool.execute("INSERT INTO links (title, url, icon, category, tags) VALUES (?, ?, ?, ?, ?)",
+        [title, url, finalIcon, category, tags]).then(() => {
             logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
             res.redirect('/admin');
         });
@@ -825,9 +779,8 @@ app.post('/admin/update/:id', requireLogin, async (req, res) => {
         console.error("Icon process error:", e);
     }
 
-    db.run("UPDATE links SET title = ?, url = ?, icon = ?, category = ?, tags = ? WHERE id = ?",
-        [title, url, finalIcon, category, tags, idNum],
-        (err) => {
+    pool.execute("UPDATE links SET title = ?, url = ?, icon = ?, category = ?, tags = ? WHERE id = ?",
+        [title, url, finalIcon, category, tags, idNum]).then(() => {
             logAction(req, 'UPDATE_LINK', `更新网址 ID:${idNum}: ${title}`);
             res.redirect('/admin');
         });
@@ -838,9 +791,9 @@ app.post('/admin/delete/:id', requireLogin, (req, res) => {
     if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
     // 查询标题用于日志
-    db.get("SELECT title FROM links WHERE id=?", [idNum], (err, row) => {
-        const title = row ? row.title : 'Unknown';
-        db.run("DELETE FROM links WHERE id = ?", [idNum], (err) => {
+    pool.query("SELECT title FROM links WHERE id=?", [idNum]).then(([rows, fields]) => {
+        const title = rows[0] ? rows[0].title : 'Unknown';
+        pool.execute("DELETE FROM links WHERE id = ?", [idNum]).then(() => {
             logAction(req, 'DELETE_LINK', `删除网址 ID:${idNum} (${title})`);
             res.redirect('/admin');
         });
@@ -881,9 +834,9 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
                 } catch (e) { }
 
                 await new Promise((resolve) => {
-                    db.run("INSERT INTO links (title, url, category, icon, tags) VALUES (?, ?, ?, ?, ?)",
-                        [title, url, category, finalIcon, tags], (err) => {
-                            if (!err) count++;
+                    pool.execute("INSERT INTO links (title, url, category, icon, tags) VALUES (?, ?, ?, ?, ?)",
+                        [title, url, category, finalIcon, tags]).then(() => {
+                            count++;
                             resolve();
                         });
                 });
@@ -915,15 +868,16 @@ app.post('/admin/batch-delete', requireLogin, (req, res) => {
     }
 
     // 查询标题用于日志
-    db.all(`SELECT id, title FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds, (err, rows) => {
+    pool.query(`SELECT id, title FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds).then(([rows, fields]) => {
         const titlesMap = {};
         rows.forEach(r => { titlesMap[r.id] = r.title; });
 
-        db.run(`DELETE FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds, (err) => {
+        pool.execute(`DELETE FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds).then(() => {
             validIds.forEach(id => {
                 const title = titlesMap[id] || '未找到网站标题';
                 logAction(req, 'BATCH_DELETE_LINK', `批量删除网址 ID:${id} (${title})`);
             });
+        }).then(() => {
             res.json({ success: true, message: "选中的网址已删除" });
         });
     });
@@ -937,7 +891,7 @@ app.get('/logout', (req, res) => {
     res.redirect('/');
 });
 
-const PORT = 3000;
+const PORT = config.server.port;
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });

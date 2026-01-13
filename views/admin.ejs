@@ -134,15 +134,13 @@
                                 <th style="width: 40px; text-align: center;">
                                     <input type="checkbox" id="selectAll" onclick="toggleSelectAll()">
                                 </th>
-                                <th style="width: 60px;">ID</th>
-                                <!-- 修改：固定宽度 -->
-                                <th style="width: 300px;">网站信息</th>
+                                <!-- <th style="width: 60px;">ID</th> -->
+                                <th style="width: 40%;">网站信息</th>
                                 <th style="width: 15%;">分类</th>
-                                <th style="width: 25%; white-space: nowrap; vertical-align: top;">
-                                    <div style="display:flex; align-item
-                                     s  :center; gap:8px;">
-                                        <span sty le="font-weight:600;">数据统计</span>
-
+                                <th style="width: 25%;">收录日期</th>
+                                <th style="width: 10%; white-space: nowrap; vertical-align: top;">
+                                    <div style="display:flex; align-items :center; gap:8px;">
+                                        <span style="font-weight:600;">数据统计</span>
                                         <div style="display:flex; flex-direction:column;     line-height:1;">
                                             <a href="#" class="table-link js-sort-arrow" data-so rt="cl
                                                     icks_asc" title="按总点击 从低到高">▲</a>
@@ -151,7 +149,7 @@
                                         </div>
                                     </div>
                                 </th>
-                                <th style="width: 140px; text-align: center;">操作</th>
+                                <th style="width: 10%; text-align: center;">操作</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -162,8 +160,8 @@
                                         <input type="checkbox" class="select-item" value="<%= link.id %>"
                                             onclick="updateBatchBtn()">
                                     </td>
-                                    <td class="text-muted">#<%= link.id %>
-                                    </td>
+                                    <!-- <td class="text-muted">#<%= link.id %>
+                                    </td> -->
                                     <!-- 修改：限制最大宽度和内容溢出处理 -->
                                     <td style="max-width: 300px;">
                                         <div style="display: flex; align-items: center; gap: 10px;">
@@ -188,6 +186,9 @@
                                             <%= link.category %>
                                         </span></td>
                                     <td class="text-muted" style="font-size: 13px;">
+                                        <%= new Date(link.create_time).toLocaleDateString() %>
+                                    </td>
+                                    <td class="text-muted" style="font-size: 13px;">
                                         <div title="总点击"><i class="fas fa-eye"></i>
                                             <%= link.clicks %>
                                         </div>
@@ -196,7 +197,7 @@
                                             <%= link.today_clicks %>
                                         </div> -->
                                     </td>
-                                    <td style="text-align: right;">
+                                    <td class="text-muted" style="font-size: 13px;">
                                         <!-- 安全修复：使用 data-* 属性传递数据，避免在 onclick 中直接拼接字符串导致 XSS -->
                                         <button type="button" class="btn-icon btn-edit" data-id="<%= link.id %>"
                                             data-title="<%= link.title %>" data-url="<%= link.url %>"
@@ -328,9 +329,10 @@
                             <table class="admin-table">
                                 <thead>
                                     <tr>
-                                        <th>申请内容</th>
+                                        <th>网站标题</th>
+                                        <th>URL</th>
                                         <th>分类</th>
-                                        <!-- 新增：状态列 -->
+                                        <th>申请理由</th>
                                         <th>状态</th>
                                         <th>时间</th>
                                         <th style="text-align: right;">操作</th>
@@ -343,16 +345,21 @@
                                                 <div style="font-weight: 500;">
                                                     <%= req.title %>
                                                 </div>
+                                            </td>
+                                            <td>
                                                 <div class="text-muted" style="font-size: 12px;">
                                                     <%= req.url %>
-                                                </div>
-                                                <div class="text-muted-dark" style="font-size: 12px; margin-top: 4px;">
-                                                    <%= req.description %>
                                                 </div>
                                             </td>
                                             <td><span class="status-badge">
                                                     <%= req.category %>
-                                                </span></td>
+                                                </span>
+                                            </td>
+                                            <td class="text-muted-dark"
+                                                style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                                                title="<%= req.description %>">
+                                                <%= req.description %>
+                                            </td>
                                             <!-- 新增：状态展示（默认 pending） -->
                                             <% const st=(req.status || 'pending' ); %>
                                                 <td>
@@ -377,10 +384,10 @@
                                                             <input type="hidden" name="id" value="<%= req.id %>">
                                                             <button type="submit" name="action" value="approve"
                                                                 class="btn-icon" style="color: var(--success-color);"><i
-                                                                    class="fas fa-check"></i></button>
+                                                                    class="fas fa-check">同意</i></button>
                                                             <button type="submit" name="action" value="reject"
                                                                 class="btn-icon" style="color: var(--danger-color);"><i
-                                                                    class="fas fa-times"></i></button>
+                                                                    class="fas fa-times">拒绝</i></button>
                                                         </form>
                                                         <% } else { %>
                                                             <span class="text-muted" style="font-size: 12px;">已处理</span>

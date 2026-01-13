@@ -29,6 +29,5 @@
 
 ## 目录结构
 - `server.js`: 后端入口文件
-- `nav.db`: SQLite 数据库文件 (自动生成)
 - `public/`: 静态资源 (CSS, 图片等)
 - `views/`: EJS 模板文件
