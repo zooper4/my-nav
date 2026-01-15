@@ -226,7 +226,7 @@ app.get('/', (req, res) => {
                 link.today_clicks = dailyMap[link.id] || 0;
             });
             const categories = {};
-            const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 10);
+            const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
             if (topLinks.length > 0) {
                 categories['常用推荐'] = topLinks;
             }
