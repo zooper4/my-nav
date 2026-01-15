@@ -197,7 +197,7 @@ body:has(.sidebar.collapsed) .container,
     /* Very subtle shadow */
     z-index: 100;
     /* 修改：调整 padding，右侧留出空间给 Toggle，防止内容遮挡点击 */
-    padding: 40px 0 40px 16px;
+    padding: 0px 0 0px 16px;
     display: flex;
     flex-direction: column;
     transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), padding 0.4s ease;
@@ -212,7 +212,7 @@ body:has(.sidebar.collapsed) .container,
 /* Frontend Sidebar Collapsed State */
 .sidebar.collapsed {
     width: 28px;
-    padding: 24px 0px;
+    padding: 15px 0px;
     /* Reduced padding effectively hides content space */
     box-sizing: border-box;
 }
@@ -230,13 +230,47 @@ body:has(.sidebar.collapsed) .container,
 
 .sidebar.collapsed .sidebar-nav,
 .sidebar.collapsed .top-info,
-.sidebar.collapsed .date {
+.sidebar.collapsed .sidebar-header,
+.sidebar.collapsed .sidebar-footer {
     opacity: 0;
     transform: translateX(-15px);
     pointer-events: none;
     /* Disable interaction when hidden */
     transition: opacity 0.2s ease-in, transform 0.2s ease-in;
     /* We don't use display: none to allow animation */
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    /* 垂直居中 */
+    justify-content: center;
+    /* 水平居中 */
+    gap: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-main);
+    height: 56px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.sidebar-logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: center;
+    border-top: 1px solid #e2e8f0;
 }
 
 .sidebar-nav {
@@ -248,7 +282,7 @@ body:has(.sidebar.collapsed) .container,
     gap: 8px;
     /* 新增：右侧内边距移到这里，确保不盖住 Toggle */
     padding-right: 16px;
-
+    overscroll-behavior: contain;
     /* 隐藏滚动条但保留功能 */
     scrollbar-width: none;
     /* Firefox */
@@ -476,8 +510,8 @@ body:has(.sidebar.collapsed) .container,
 /* Links Grid */
 .links-grid {
     display: grid;
-    /* 缩小最小宽度从 200px 到 150px，使每个网站卡片更小，同屏显示更多列 */
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    /* 修改：使用 max() 确保最小宽度为 150px，同时至少占 18% 宽度（限制最多 5 列） */
+    grid-template-columns: repeat(auto-fill, minmax(max(150px, 18%), 1fr));
     gap: 15px;
     /* 稍微减小间距 */
     width: 100%;

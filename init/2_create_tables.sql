@@ -1,0 +1,51 @@
+CREATE TABLE IF NOT EXISTS links (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255),
+  url TEXT,
+  icon TEXT,
+  category VARCHAR(100),
+  tags VARCHAR(255),
+  clicks INT DEFAULT 0,
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(100) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  salt VARCHAR(255),
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_username (username)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS daily_clicks (
+  link_id BIGINT NOT NULL,
+  date DATE NOT NULL,
+  count INT DEFAULT 0,
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (link_id, date)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS requests (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255),
+  url TEXT,
+  category VARCHAR(100),
+  description TEXT,
+  timestamp BIGINT,
+  status VARCHAR(20) DEFAULT 'pending'
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  username VARCHAR(100),
+  action VARCHAR(100),
+  details TEXT,
+  ip VARCHAR(45),
+  timestamp BIGINT,
+  INDEX idx_logs_user_id (user_id),
+  INDEX idx_logs_timestamp (timestamp)
+) ENGINE=InnoDB;
