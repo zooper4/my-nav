@@ -3,77 +3,48 @@
     --font-heading: "PingFang SC", "Microsoft YaHei", sans-serif;
     --font-body: "PingFang SC", "Microsoft YaHei", sans-serif;
 
-    /* === Frontend Light Theme (Optimized Colors) === */
-    /* 背景色：加深背景色，形成明显的灰蓝色调，与白色卡片形成对比 */
-    --bg-body: #fdf4ff;
-    /* light lavender backdrop */
+    /* === Global Light/Lively Blue Theme === */
+    /* 背景色：整体使用清爽的浅蓝白色调 */
+    --bg-body: #f0f9ff;
     /* Sidebar & Card Backgrounds */
     --bg-sidebar: #ffffff;
     --bg-card: #ffffff;
     /* Input Background */
-    --bg-input: #f8fbff;
+    --bg-input: #f8fafc;
 
     /* 字体颜色优化 */
-    --text-main: #1f2937;
-    /* slate 800 */
+    --text-main: #1e293b;
     /* Slate 800 */
-    --text-muted: #6b7280;
-    /* slate 500 */
+    --text-muted: #64748b;
+    /* Slate 500 */
 
     /* 边框颜色 */
-    --border-color: #e2e8f0;
-    /* light slate border */
+    --border-color: #cbd5e1;
 
-    /* 主色调：保持明亮蓝色 */
+    /* 主色调：活力蓝 */
     --primary-color: #3b82f6;
-    /* vibrant blue */
     /* Blue 500 */
     --primary-hover: #2563eb;
-    /* deeper blue */
     /* Blue 600 */
 
-    /* 阴影优化：增强卡片立体感 */
-    --shadow-sm: 0 2px 6px rgba(59, 130, 246, 0.08);
-    --shadow-md: 0 8px 16px rgba(59, 130, 246, 0.12);
-    --shadow-lg: 0 14px 30px rgba(59, 130, 246, 0.14);
+    /* 阴影优化 */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(37, 99, 235, 0.1);
 
     /* Shared Colors */
     --danger-color: #ef4444;
-    --success-color: #22c55e;
+    --success-color: #10b981;
     --warning-color: #f59e0b;
 }
 
 /* =========================================
-   Admin & Login Dark Theme Variables (Scoped)
+   Admin & Login Variables (Unified Light Theme)
    ========================================= */
+/* 移除了原有的暗色主题覆盖，统一使用 :root 定义的浅色活力主题 */
 .admin-layout,
 .login-container {
-    --bg-body: #0f172a;
-    /* Slate 900 */
-    --bg-sidebar: #1e293b;
-    /* Slate 800 */
-    --bg-card: #1e293b;
-    /* Slate 800 */
-    --bg-input: #0f172a;
-    /* Darker input background */
-
-    --text-main: #f8fafc;
-    /* Slate 50 */
-    --text-muted: #94a3b8;
-    /* Slate 400 */
-
-    --border-color: #334155;
-    /* Slate 700 */
-
-    --primary-color: #6366f1;
-    /* Indigo 500 */
-    --primary-hover: #4f46e5;
-    /* Indigo 600 */
-
-    /* Shadows adapted for dark mode */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
+    /* 继承全局变量，保持一致性 */
 }
 
 /* 回到顶部按钮 - 通用样式 */
@@ -133,15 +104,15 @@ a:hover {
     color: var(--primary-hover);
 }
 
-/* Background Image Setting - Removed Image, used Pure Color */
+/* Background Image Setting */
 .bg-image {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100vh;
-    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #eef2ff 100%);
-    /* Pure color background based on context (Light/Dark) */
+    /* 统一使用活泼的淡蓝渐变背景 */
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #eff6ff 100%);
     z-index: -2;
     transform: translate3d(0, 0, 0);
     will-change: transform;
@@ -525,8 +496,7 @@ body:has(.sidebar.collapsed) .container,
 /* Link Card - Clean White Style */
 .link-card {
     background: #ffffff;
-    /* 增加边框颜色深度 */
-    border: 1px solid rgba(226, 232, 240, 0.9);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 16px;
     display: flex;
@@ -549,7 +519,7 @@ body:has(.sidebar.collapsed) .container,
     transform: translateY(-4px);
     border-color: var(--primary-color);
     box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18);
-    /* 加深浮起阴影 */
+    /* 蓝色光晕 */
     color: var(--text-main);
 }
 
@@ -577,8 +547,8 @@ body:has(.sidebar.collapsed) .container,
 
 .link-icon-placeholder {
     background: linear-gradient(135deg, #3b82f6, #38bdf8);
+    /* 蓝色渐变 */
     color: #fff;
-    border: none;
     /* ...existing layout props */
     display: flex;
     align-items: center;
@@ -899,6 +869,7 @@ body:has(.sidebar.collapsed) .container,
     justify-content: center;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.05);
+    /* 浅灰背景 */
     color: var(--text-muted);
     transition: 0.2s;
 }
@@ -922,10 +893,12 @@ body:has(.sidebar.collapsed) .container,
     overflow: hidden;
 }
 
+/* 选中项适配浅色背景：使用淡蓝背景 + 深蓝文字 */
 .admin-menu-item:hover,
 .admin-menu-item.active {
-    color: #fff;
-    background: rgba(99, 102, 241, 0.1);
+    color: var(--primary-color);
+    background: #eff6ff;
+    /* Very light blue */
     border-right-color: var(--primary-color);
 }
 
@@ -948,7 +921,7 @@ body:has(.sidebar.collapsed) .container,
 
 .sidebar-toggle-btn:hover {
     color: var(--primary-color);
-    background: rgba(255, 255, 255, 0.03);
+    background: #f8fafc;
 }
 
 /* Admin Content */
@@ -1011,8 +984,9 @@ body:has(.sidebar.collapsed) .container,
     vertical-align: middle;
 }
 
+/* 表格悬停适配浅色 */
 .admin-table tr:hover td {
-    background: rgba(255, 255, 255, 0.02);
+    background: #f8fafc;
 }
 
 .admin-table tr:last-child td {
@@ -1032,7 +1006,8 @@ body:has(.sidebar.collapsed) .container,
     height: 32px;
     border-radius: 8px;
     object-fit: cover;
-    background: #0f172a;
+    background: #f1f5f9;
+    /* Light bg for icon container */
 }
 
 .table-link {
@@ -1059,7 +1034,7 @@ body:has(.sidebar.collapsed) .container,
 }
 
 .btn-icon:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: #f1f5f9;
     color: var(--primary-color);
 }
 
