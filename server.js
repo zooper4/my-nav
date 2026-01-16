@@ -137,7 +137,7 @@ function sanitizeUrl(str, maxLength = 500) {
 }
 
 // 修改：图标处理函数 - 仅保留本地逻辑，移除网络下载
-async function processIcon(iconUrl, siteUrl = '') {
+async function processIcon(iconUrl, linkUrl = '') {
     // 如果为空，直接返回
     if (!iconUrl) return '';
 
@@ -152,7 +152,7 @@ async function processIcon(iconUrl, siteUrl = '') {
 }
 
 // 用户初始化
-pool.query("SELECT * FROM users WHERE username = 'admin'").then(async ([rows]) => {
+pool.query("SELECT * FROM nav_users WHERE username = 'admin'").then(async ([rows]) => {
     if (rows.length === 0) {
         // 默认密码 123456
         // 前端计算: sha256('123456')
@@ -160,7 +160,7 @@ pool.query("SELECT * FROM users WHERE username = 'admin'").then(async ([rows]) =
         const salt = generateSalt();
         // 后端合并计算前端hash+盐
         const dbHash = computeBackendHash(clientHash, salt);
-        await pool.execute("INSERT INTO users (username, password, salt) VALUES ('admin', ?, ?)", [dbHash, salt]);
+        await pool.execute("INSERT INTO nav_users (username, password, salt) VALUES ('admin', ?, ?)", [dbHash, salt]);
         console.log("Default admin created (password: 123456)");
     }
 }).catch(err => {
@@ -176,19 +176,23 @@ function logAction(req, action, details) {
     if (clientIp && clientIp.substr(0, 7) == "::ffff:") {
         clientIp = clientIp.substr(7);
     }
-    const timestamp = Date.now();
 
-    pool.execute("INSERT INTO logs (user_id, username, action, details, ip, timestamp) VALUES (?, ?, ?, ?, ?, ?)",
-        [userId, username, action, details, clientIp, timestamp],
-        (err) => {
-            if (err) console.error("Logging error:", err);
-        }
-    );
+    // 修复：mysql2/promise 返回 Promise，不支持 callback，需使用 .catch 捕获异常防止奔溃
+    pool.execute("INSERT INTO nav_logs (user_id, username, action, details, ip) VALUES (?, ?, ?, ?, ?)",
+        [userId, username, action, details, clientIp])
+        .catch(err => console.error("Logging error:", err));
 }
 
 // 登录认证校验函数
 const requireLogin = (req, res, next) => {
     if (req.session.user) {
+        const now = Date.now();
+        const timeout = 5 * 60 * 1000; // 30 minutes
+        if (req.session.lastActivity && (now - req.session.lastActivity > timeout)) {
+            req.session.destroy();
+            return res.redirect('/login');
+        }
+        req.session.lastActivity = now;
         res.locals.currentUser = req.session.user;
         next();
     } else {
@@ -199,6 +203,13 @@ const requireLogin = (req, res, next) => {
 // 超管登录认证校验函数
 const requireSuperAdmin = (req, res, next) => {
     if (req.session.user && req.session.user.username === 'admin') {
+        const now = Date.now();
+        const timeout = 30 * 60 * 1000; // 30 minutes
+        if (req.session.lastActivity && (now - req.session.lastActivity > timeout)) {
+            req.session.destroy();
+            return res.redirect('/login');
+        }
+        req.session.lastActivity = now;
         next();
     } else {
         res.send('<script>alert("权限不足：只有超级管理员(admin)可以访问此页面"); window.location.href="/admin";</script>');
@@ -206,37 +217,30 @@ const requireSuperAdmin = (req, res, next) => {
 };
 
 // 首页路由
-app.get('/', (req, res) => {
-    // 获取客户端 IP
-    let clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-    // 处理 IPv6 映射的 IPv4 地址 (::ffff:127.0.0.1)
-    if (clientIp && clientIp.substr(0, 7) == "::ffff:") {
-        clientIp = clientIp.substr(7);
-    }
-    const dateObj = new Date();
-    const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
+app.get('/', async (req, res) => {
+    try {
+        // 获取客户端 IP
+        let clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+        // 处理 IPv6 映射的 IPv4 地址 (::ffff:127.0.0.1)
+        if (clientIp && clientIp.substr(0, 7) == "::ffff:") {
+            clientIp = clientIp.substr(7);
+        }
 
-    pool.query("SELECT * FROM links").then(async ([rows, fields]) => {
-        pool.query("SELECT link_id, count FROM daily_clicks WHERE date = ?", [today]).then(([dailyRows, fields]) => {
-            const dailyMap = {};
-            if (dailyRows) {
-                dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
-            }
-            rows.forEach(link => {
-                link.today_clicks = dailyMap[link.id] || 0;
-            });
-            const categories = {};
-            const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
-            if (topLinks.length > 0) {
-                categories['常用推荐'] = topLinks;
-            }
-            rows.forEach(row => {
-                if (!categories[row.category]) categories[row.category] = [];
-                categories[row.category].push(row);
-            });
-            res.render('index', { categories, clientIp });
+        const [rows] = await pool.query("SELECT a.* FROM nav_links a left join nav_categories b on a.category=b.category where b.visibility=1 ORDER BY a.id DESC");
+        const categories = {};
+        const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
+        if (topLinks.length > 0) {
+            categories['常用推荐'] = topLinks;
+        }
+        rows.forEach(row => {
+            if (!categories[row.category]) categories[row.category] = [];
+            categories[row.category].push(row);
         });
-    });
+        res.render('index', { categories, clientIp });
+    } catch (err) {
+        console.error("Index Page Error:", err);
+        res.send("<script>alert('首页加载失败，请稍后重试'); window.location.href='/';</script>");
+    }
 });
 
 // 申请新增网址路由
@@ -244,59 +248,60 @@ app.get('/request', (req, res) => {
     res.render('request');
 });
 
-app.post('/request', (req, res) => {
-    // 安全处理：清洗输入
-    let { title, url, category, description } = req.body;
-    title = sanitizeStr(title, 50);
-    url = sanitizeUrl(url, 500);
-    category = sanitizeStr(category, 50);
-    description = sanitizeStr(description, 500);
-    // console.log(`Request submission: title=${title}, url=${url}, category=${category}`);
+app.post('/request', async (req, res) => {
+    try {
+        // 安全处理：清洗输入
+        let { title, url, category, description } = req.body;
+        title = sanitizeStr(title, 50);
+        url = sanitizeUrl(url, 500);
+        category = sanitizeStr(category, 50);
+        description = sanitizeStr(description, 500);
 
-    const timestamp = Date.now();
+        if (!title || !url) return res.send('<script>alert("请填写必要信息");history.back();</script>');
 
-    if (!title || !url) return res.send('<script>alert("请填写必要信息");history.back();</script>');
+        // 安全处理：URL 校验
+        if (!isValidUrl(url)) {
+            return res.send('<script>alert("提交的 URL 包含不安全内容");history.back();</script>');
+        }
 
-    // 安全处理：URL 校验
-    if (!isValidUrl(url)) {
-        return res.send('<script>alert("提交的 URL 包含不安全内容");history.back();</script>');
+        await pool.execute("INSERT INTO nav_requests (title, url, category, description) VALUES (?, ?, ?, ?)",
+            [title, url, category, description]);
+
+        res.send("<script>alert('您的申请已提交，等待管理员审核。'); window.location.href='/';</script>");
+    } catch (err) {
+        console.error("Request Submit Error:", err);
+        res.send('<script>alert("服务器错误，提交失败");history.back();</script>');
     }
-
-    pool.execute("INSERT INTO requests (title, url, category, description, timestamp) VALUES (?, ?, ?, ?, ?)",
-        [title, url, category, description, timestamp],
-        (err) => {
-            if (err) return res.status(500).send("服务器错误")
-        }).then(() => {
-            res.send("<script>alert('您的申请已提交，等待管理员审核。'); window.location.href='/';</script>");
-        });
 });
 
 // 网址计数及跳转路由
-app.get('/click/:id', (req, res) => {
-    const idNum = parseInt(req.params.id, 10);
-    if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/');
-    const now = Date.now();
-    const dateObj = new Date();
-    const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
-    if (!req.session.clickedLinks) req.session.clickedLinks = {};
-    const lastClickTime = req.session.clickedLinks[idNum];
+app.get('/click/:id', async (req, res) => {
+    try {
+        const idNum = parseInt(req.params.id, 10);
+        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/');
+        const now = Date.now();
 
-    pool.query("SELECT url FROM links WHERE id = ?", [idNum]).then(([rows, fields]) => {
+        if (!req.session.clickedLinks) req.session.clickedLinks = {};
+        const lastClickTime = req.session.clickedLinks[idNum];
+
+        const [rows] = await pool.query("SELECT url FROM nav_links WHERE id = ?", [idNum]);
         if (rows.length === 0 || !rows[0].url) return res.redirect('/');
+
         let targetUrl = rows[0].url;
         if (!targetUrl.match(/^https?:\/\//i)) targetUrl = 'http://' + targetUrl;
+
         if (lastClickTime && (now - lastClickTime < 10000)) return res.redirect(targetUrl);
+
         req.session.clickedLinks[idNum] = now;
-        pool.execute("UPDATE links SET clicks = clicks + 1 WHERE id = ?", [idNum]);
-        pool.query("SELECT count FROM daily_clicks WHERE link_id = ? AND date = ?", [idNum, today]).then(([dailyRows, fields]) => {
-            if (dailyRows.length > 0) {
-                pool.execute("UPDATE daily_clicks SET count = count + 1 WHERE link_id = ? AND date = ?", [idNum, today]);
-            } else {
-                pool.execute("INSERT INTO daily_clicks (link_id, date, count) VALUES (?, ?, 1)", [idNum, today]);
-            }
-        });
+        // 异步更新点击数，不阻塞跳转
+        pool.execute("UPDATE nav_links SET clicks = clicks + 1 WHERE id = ?", [idNum])
+            .catch(e => console.error("Update click error:", e));
+
         res.redirect(targetUrl);
-    });
+    } catch (err) {
+        console.error("Click Redirect Error:", err);
+        res.redirect('/');
+    }
 });
 
 // 后端登录路由
@@ -314,7 +319,7 @@ app.get('/captcha', (req, res) => {
 });
 
 // 安全登录逻辑
-app.post('/login', (req, res) => {
+app.post('/login', async (req, res) => {
     // 对用户名进行严格清洗
     const username = sanitizeStr(req.body.username || '', 50);
     // 此时接收到的 password 应该是前端计算好的 SHA256 哈希值
@@ -339,7 +344,8 @@ app.post('/login', (req, res) => {
         return respondError('请输入用户名和密码');
     }
 
-    pool.query("SELECT * FROM users WHERE username = ?", [username]).then(([rows, fields]) => {
+    try {
+        const [rows] = await pool.query("SELECT * FROM nav_users WHERE username = ?", [username]);
         let isValid = false;
         let row;
 
@@ -352,13 +358,13 @@ app.post('/login', (req, res) => {
                     isValid = true;
                 }
             } else {
-                // 简单起见，这里只处理新安全逻辑。旧账号需管理员重置。
                 console.warn(`User ${username} has legacy password format, login rejected.`);
             }
         }
 
         if (isValid) {
             req.session.user = { id: row.id, username: row.username };
+            req.session.lastActivity = Date.now();
             delete req.session.captcha;
             logAction(req, 'LOGIN', '用户登录成功'); // 记录登录日志
             if (isJson) {
@@ -368,23 +374,28 @@ app.post('/login', (req, res) => {
         } else {
             return respondError('用户名或密码错误');
         }
-    });
+    } catch (err) {
+        console.error("Login Error:", err);
+        return respondError('服务器内部错误');
+    }
 });
 
 // 自助重置密码
-app.post('/login/reset', (req, res) => {
-    const username = sanitizeStr(req.body.username || '', 50);
-    const captchaInput = String(req.body.captcha || '').trim();
+app.post('/login/reset', async (req, res) => {
+    try {
+        const username = sanitizeStr(req.body.username || '', 50);
+        const captchaInput = String(req.body.captcha || '').trim();
 
-    if (!req.session.captcha || captchaInput !== req.session.captcha) {
-        return res.json({ success: false, message: '验证码错误' });
-    }
+        if (!req.session.captcha || captchaInput !== req.session.captcha) {
+            return res.json({ success: false, message: '验证码错误' });
+        }
 
-    if (!username) {
-        return res.json({ success: false, message: '请输入用户名' });
-    }
+        if (!username) {
+            return res.json({ success: false, message: '请输入用户名' });
+        }
 
-    pool.query("SELECT * FROM users WHERE username = ?", [username]).then(([rows, fields]) => {
+        const [rows] = await pool.query("SELECT * FROM nav_users WHERE username = ?", [username]);
+
         if (rows.length === 0) {
             return res.json({ success: false, message: '用户不存在' });
         }
@@ -393,197 +404,274 @@ app.post('/login/reset', (req, res) => {
         const salt = generateSalt();
         const dbHash = computeBackendHash(clientHash, salt);
 
-        pool.execute("UPDATE users SET password = ?, salt = ? WHERE username = ?", [dbHash, salt, username]).then(() => {
-            logAction(req, 'RESET_PASSWORD', '登录页重置密码: ' + username); // 记录重置密码
-            // 重置成功，为了安全消耗掉验证码
-            delete req.session.captcha;
-            res.json({ success: true, message: '密码已重置，请联系管理员获取新密码！' });
-        });
-    });
+        await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE username = ?", [dbHash, salt, username]);
+
+        logAction(req, 'RESET_PASSWORD', '登录页重置密码: ' + username);
+        delete req.session.captcha;
+        res.json({ success: true, message: '密码已重置，请联系管理员获取新密码！' });
+    } catch (err) {
+        console.error("Reset Password Error:", err);
+        res.json({ success: false, message: "服务器错误" });
+    }
 });
 
 // 后端管理首页
-app.get('/admin', requireLogin, (req, res) => {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = 10;
-    const offset = (page - 1) * limit;
-    // 新增：排序参数（默认按ID倒序）
-    const sort = ['clicks_desc', 'clicks_asc', 'id_desc'].includes(req.query.sort) ? req.query.sort : 'id_desc';
+app.get('/admin', requireLogin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 10;
+        const offset = (page - 1) * limit;
+        // const sort = ['clicks_desc', 'clicks_asc', 'id_desc'].includes(req.query.sort) ? req.query.sort : 'id_desc';
+        const sort = 'id_desc';
+        const search = req.query.search ? req.query.search : '';
 
-    // 新增：搜索参数处理
-    const search = req.query.search ? sanitizeStr(req.query.search, 50) : '';
+        // const orderSql = sort === 'clicks_desc' ? 'ORDER BY clicks DESC, id DESC'
+        //     : sort === 'clicks_asc' ? 'ORDER BY clicks ASC, id DESC'
+        //         : 'ORDER BY id DESC';
+        const orderSql = 'ORDER BY id DESC';
 
-    const orderSql = sort === 'clicks_desc' ? 'ORDER BY clicks DESC, id DESC'
-        : sort === 'clicks_asc' ? 'ORDER BY clicks ASC, id DESC'
-            : 'ORDER BY id DESC';
+        let whereClause = '';
+        let params = [];
+        if (search) {
+            whereClause = " WHERE title LIKE ? OR category LIKE ? OR url LIKE ?";
+            params = [`%${search}%`, `%${search}%`, `%${search}%`];
+        }
 
-    // 构建查询条件
-    let whereClause = '';
-    let params = [];
-    if (search) {
-        whereClause = " WHERE title LIKE ? OR category LIKE ?";
-        params = [`%${search}%`, `%${search}%`];
-    }
+        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links ${whereClause}`, params);
+        const totalCount = countRows.length ? countRows[0].count : 0; // countRows might be different structure in some drivers but usually [0].count
+        // Correct way: rows returned by count(*) usually is [{count: 123}]
 
-    const dateObj = new Date();
-    const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
-
-    pool.query(`SELECT count(*) as count FROM links ${whereClause}`, params).then(([rows, fields]) => {
-        const totalCount = rows.length;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        pool.query(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]).then(([links, fields]) => {
-            // 构建保留参数字符串(用于分页链接)
-            const queryParams = new URLSearchParams();
-            if (search) queryParams.set('search', search);
-            if (sort !== 'id_desc') queryParams.set('sort', sort);
-            const qs = queryParams.toString();
-            const keepParams = qs ? `&${qs}` : '';
+        const [links] = await pool.query(`SELECT * FROM nav_links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]);
 
-            if (!links || links.length === 0) {
-                return res.render('admin', {
-                    links: [],
-                    currentPath: '/admin',
-                    currentPage: 1,
-                    totalPages: 1,
-                    sort,
-                    search,
-                    keepParams
-                });
-            }
+        const queryParams = new URLSearchParams();
+        if (search) queryParams.set('search', search);
+        if (sort !== 'id_desc') queryParams.set('sort', sort);
+        const qs = queryParams.toString();
+        const keepParams = qs ? `&${qs}` : '';
 
-            const ids = links.map(l => l.id);
-            const placeholders = ids.map(() => '?').join(',');
-
-            pool.query(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids]).then(([dailyRows, fields]) => {
-                const dailyMap = {};
-                if (dailyRows) dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
-                links.forEach(link => link.today_clicks = dailyMap[link.id] || 0);
-
-                res.render('admin', {
-                    links,
-                    currentPath: '/admin',
-                    currentPage: page,
-                    totalPages,
-                    sort,
-                    search,
-                    keepParams
-                });
-            });
+        res.render('admin', {
+            links: links || [],
+            currentPath: '/admin',
+            currentPage: page,
+            totalPages,
+            sort,
+            search,
+            keepParams
         });
-    });
+    } catch (err) {
+        console.error("Admin Dashboard Error:", err);
+        res.send('<script>alert("后台管理加载失败！请稍后重试"); window.location.href="/admin";</script>');
+    }
 });
 
 // 新增：链接列表 JSON 接口（用于无刷新排序）
-app.get('/admin/links', requireLogin, (req, res) => {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = 10;
-    const offset = (page - 1) * limit;
-    const sort = ['clicks_desc', 'clicks_asc', 'id_desc'].includes(req.query.sort) ? req.query.sort : 'id_desc';
-    const search = req.query.search ? sanitizeStr(req.query.search, 50) : '';
+// 已弃用
+app.get('/admin/links', requireLogin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 10;
+        const offset = (page - 1) * limit;
+        const sort = ['clicks_desc', 'clicks_asc', 'id_desc'].includes(req.query.sort) ? req.query.sort : 'id_desc';
+        const search = req.query.search ? sanitizeStr(req.query.search, 50) : '';
 
-    const orderSql = sort === 'clicks_desc' ? 'ORDER BY clicks DESC, id DESC'
-        : sort === 'clicks_asc' ? 'ORDER BY clicks ASC, id DESC'
-            : 'ORDER BY id DESC';
+        const orderSql = sort === 'clicks_desc' ? 'ORDER BY clicks DESC, id DESC'
+            : sort === 'clicks_asc' ? 'ORDER BY clicks ASC, id DESC'
+                : 'ORDER BY id DESC';
 
-    // 构建查询条件
-    let whereClause = '';
-    let params = [];
-    if (search) {
-        whereClause = " WHERE title LIKE ? OR category LIKE ?";
-        params = [`%${search}%`, `%${search}%`];
-    }
+        let whereClause = '';
+        let params = [];
+        if (search) {
+            whereClause = " WHERE title LIKE ? OR category LIKE ?";
+            params = [`%${search}%`, `%${search}%`];
+        }
 
-    const dateObj = new Date();
-    const today = dateObj.getFullYear() + '-' + (dateObj.getMonth() + 1).toString().padStart(2, '0') + '-' + dateObj.getDate().toString().padStart(2, '0');
-
-    pool.query(`SELECT count(*) as count FROM links ${whereClause}`, params).then(([rows, fields]) => {
-        const totalCount = rows[0] ? rows[0].count : 0;
+        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links ${whereClause}`, params);
+        const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        pool.query(`SELECT * FROM links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]).then(([links, fields]) => {
-            if (links.length === 0) {
-                return res.json({ success: true, links: [], currentPage: page, totalPages, sort, search });
-            }
+        const [links] = await pool.query(`SELECT * FROM nav_links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]);
 
-            const ids = links.map(l => l.id);
-            const placeholders = ids.map(() => '?').join(',');
-            pool.query(`SELECT link_id, count FROM daily_clicks WHERE date = ? AND link_id IN (${placeholders})`, [today, ...ids]).then(([dailyRows, fields]) => {
-                const dailyMap = {};
-                dailyRows.forEach(r => dailyMap[r.link_id] = r.count);
-                links.forEach(link => link.today_clicks = dailyMap[link.id] || 0);
-
-                res.json({ success: true, links, currentPage: page, totalPages, sort, search });
-            });
-        });
-    });
+        res.json({ success: true, links: links || [], currentPage: page, totalPages, sort, search });
+    } catch (err) {
+        console.error("Admin Links API Error:", err);
+        res.json({ success: false, message: "数据获取失败" });
+    }
 });
 
 // 网址收录审批
-app.get('/admin/requests', requireLogin, (req, res) => {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = 10;
-    const offset = (page - 1) * limit;
+app.get('/admin/requests', requireLogin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 10;
+        const offset = (page - 1) * limit;
 
-    pool.query("SELECT count(*) as count FROM requests").then(([rows, fields]) => {
-        const totalCount = rows[0] ? rows[0].count : 0;
+        const [countRows] = await pool.query("SELECT count(*) as count FROM nav_requests");
+        const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        pool.query("SELECT * FROM requests ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset]).then(([rows, fields]) => {
-            res.render('admin', {
-                requests: rows || [],
-                currentPath: '/admin/requests',
-                currentPage: page,
-                totalPages: totalPages
-            });
+        const [rows] = await pool.query("SELECT * FROM nav_requests ORDER BY create_time DESC LIMIT ? OFFSET ?", [limit, offset]);
+
+        res.render('admin', {
+            requests: rows || [],
+            currentPath: '/admin/requests',
+            currentPage: page,
+            totalPages: totalPages
         });
-    });
+    } catch (err) {
+        console.error("Admin Requests Error:", err);
+        res.send('<script>alert("请求页面加载失败！请稍后重试"); window.location.href="/admin/requests";</script>');
+    }
 });
 
-app.get('/admin/users', requireLogin, requireSuperAdmin, (req, res) => {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = 10;
-    const offset = (page - 1) * limit;
+// TODO 增加分类和网址的强约束控制。修改分类名称、删除分类、网址新增默认分类等
+// 网址分类管理
+app.get('/admin/category', requireLogin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 10;
+        const offset = (page - 1) * limit;
 
-    pool.query("SELECT count(*) as count FROM users").then(([rows, fields]) => {
-        const totalCount = rows[0] ? rows[0].count : 0;
+        const [countRows] = await pool.query("SELECT count(*) as count FROM nav_categories");
+        const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        // 注意：这里我们不需要分页特别复杂，但为了统一体验还是加上
-        pool.query("SELECT id, username FROM users LIMIT ? OFFSET ?", [limit, offset]
-            // (err) => {
-            //     return res.redirect('/admin');
-            // }
-        ).then(([rows, fields]) => {
-            res.render('admin', {
-                users: rows,
-                currentPath: '/admin/users',
-                currentPage: page,
-                totalPages: totalPages
-            });
+        const [rows] = await pool.query("SELECT * FROM nav_categories ORDER BY create_time DESC LIMIT ? OFFSET ?", [limit, offset]);
+        res.render('admin', {
+            categories: rows || [],
+            currentPath: '/admin/category',
+            currentPage: page,
+            totalPages: totalPages
         });
-    });
+    } catch (err) {
+        console.error("Admin Categories Error:", err);
+        res.send('<script>alert("分类页面加载失败！请稍后重试"); window.location.href="/admin/category";</script>');
+    }
+});
+
+// 新增网址分类
+app.post('/admin/category/add', requireLogin, async (req, res) => {
+    try {
+        let { category, visibility, description } = req.body;
+        category = sanitizeStr(category, 50);
+        visibility = sanitizeStr(visibility, 20);
+        description = sanitizeStr(description, 500);
+
+        if (category) {
+            await pool.execute("INSERT INTO nav_categories (category, visibility, description) VALUES (?, ?, ?)",
+                [category, visibility, description]);
+            logAction(req, 'ADD_CATEGORY', `添加分类: ${category}`);
+            res.redirect('/admin/category');
+        } else {
+            res.redirect('/admin/category');
+        }
+    } catch (err) {
+        console.error("Add Category Error:", err);
+        //使用弹窗提示错误
+        res.send('<script>alert("添加分类失败，已存在相同分类名！"); window.location.href="/admin/category";</script>');
+    }
+});
+
+// 更新网址分类信息
+app.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        let { category, visibility, description } = req.body;
+        category = sanitizeStr(category, 50);
+        visibility = sanitizeStr(visibility, 20);
+        description = sanitizeStr(description, 500);
+
+        if (id && category) {
+            const [rows] = await pool.query("SELECT category FROM nav_categories WHERE id = ?", [id]);
+            if (rows.length === 0 || !rows[0]) {
+                return res.send('<script>alert("分类不存在或已被删除！"); window.location.href="/admin/category";</script>');
+            }
+            const oldCategoryName = rows[0].category;
+
+            await pool.execute("UPDATE nav_categories SET category = ?, visibility = ?, description = ? WHERE id = ?",
+                [category, visibility, description, id]);
+            logAction(req, 'UPDATE_CATEGORY', `更新分类: ${oldCategoryName} -> ${category}`);
+            res.redirect('/admin/category');
+        }
+    } catch (err) {
+        console.error("Update Category Error:", err);
+        res.send('<script>alert("更新分类失败，可能存在相同分类名！"); window.location.href="/admin/category";</script>');
+    }
+});
+
+// 删除分类
+app.post('/admin/category/delete', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        const id = parseInt(req.body.id);
+        if (id && id !== req.session.user.id) {
+            const [rows] = await pool.query("SELECT category FROM nav_categories WHERE id = ?", [id]);
+            if (rows.length === 0 || !rows[0]) {
+                return res.send('<script>alert("分类不存在或已被删除！"); window.location.href="/admin/category";</script>');
+            }
+            const [linkRows] = await pool.query("SELECT id FROM nav_links WHERE category = ?", [rows[0].category]);
+            if (linkRows.length > 0) {
+                return res.send('<script>alert("该分类下存在网址，无法删除！"); window.location.href="/admin/category";</script>');
+            }
+            const categoryName = rows[0].category;
+
+            await pool.execute("DELETE FROM nav_categories WHERE id = ?", [id]);
+            logAction(req, 'DELETE_CATEGORY', `删除分类: ${categoryName}`);
+            res.redirect('/admin/category');
+        }
+    } catch (err) {
+        console.error("Delete Category Error:", err);
+        res.send('<script>alert("删除分类失败！请稍后重试"); window.location.href="/admin/category";</script>');
+    }
+});
+
+app.get('/admin/users', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 10;
+        const offset = (page - 1) * limit;
+
+        const [countRows] = await pool.query("SELECT count(*) as count FROM nav_users");
+        const totalCount = countRows[0] ? countRows[0].count : 0;
+        const totalPages = Math.ceil(totalCount / limit) || 1;
+
+        const [rows] = await pool.query("SELECT id, username FROM nav_users LIMIT ? OFFSET ?", [limit, offset]);
+
+        res.render('admin', {
+            users: rows,
+            currentPath: '/admin/users',
+            currentPage: page,
+            totalPages: totalPages
+        });
+    } catch (err) {
+        console.error("Admin Users Error:", err);
+        res.send('<script>alert("用户管理加载失败！请稍后重试"); window.location.href="/admin/users";</script>');
+    }
 });
 
 // 用户操作日志
-app.get('/admin/logs', requireLogin, requireSuperAdmin, (req, res) => {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = 20; // 日志每页显示多一点
-    const offset = (page - 1) * limit;
+app.get('/admin/logs', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 20;
+        const offset = (page - 1) * limit;
 
-    pool.query("SELECT count(*) as count FROM logs").then(([rows, fields]) => {
-        const totalCount = rows[0] ? rows[0].count : 0;
+        const [countRows] = await pool.query("SELECT count(*) as count FROM nav_logs");
+        const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        pool.query("SELECT * FROM logs ORDER BY timestamp DESC LIMIT ? OFFSET ?", [limit, offset]).then(([rows, fields]) => {
-            res.render('admin', {
-                logs: rows || [],
-                currentPath: '/admin/logs',
-                currentPage: page,
-                totalPages: totalPages
-            });
+        const [rows] = await pool.query("SELECT * FROM nav_logs ORDER BY create_time DESC LIMIT ? OFFSET ?", [limit, offset]);
+
+        res.render('admin', {
+            logs: rows || [],
+            currentPath: '/admin/logs',
+            currentPage: page,
+            totalPages: totalPages
         });
-    });
+    } catch (err) {
+        console.error("Admin Logs Error:", err);
+        res.send('<script>alert("日志加载失败！请稍后重试"); window.location.href="/admin/logs";</script>');
+    }
 });
 
 // 更改用户密码--用户修改密码触发
@@ -593,229 +681,243 @@ app.get('/admin/password', requireLogin, (req, res) => {
 });
 
 // 处理更改密码请求
-app.post('/admin/password', requireLogin, (req, res) => {
-    const { oldPassword, newPassword } = req.body;
-    const userId = req.session.user.id;
+app.post('/admin/password', requireLogin, async (req, res) => {
+    try {
+        const { oldPassword, newPassword } = req.body;
+        const userId = req.session.user.id;
 
-    if (!oldPassword || !newPassword) {
-        return res.json({ success: false, message: "请输入旧密码和新密码" });
-    }
+        if (!oldPassword || !newPassword) {
+            return res.json({ success: false, message: "请输入旧密码和新密码" });
+        }
 
-    pool.query("SELECT * FROM users WHERE id = ?", [userId]).then(([rows, fields]) => {
+        const [rows] = await pool.query("SELECT * FROM nav_users WHERE id = ?", [userId]);
         if (rows.length === 0 || !rows[0]) {
             return res.json({ success: false, message: "用户异常" });
         }
         const user = rows[0];
-        // 验证旧密码：此时 oldPassword 已经是前端传来的哈希值
+
         const computedOldHash = computeBackendHash(oldPassword, user.salt);
         if (computedOldHash !== user.password) {
             return res.json({ success: false, message: "旧密码错误" });
         }
 
-        // 生成新盐和新哈希
         const newSalt = generateSalt();
-        // newPassword 也是前端传来的哈希值
         const newDbHash = computeBackendHash(newPassword, newSalt);
 
-        pool.execute("UPDATE users SET password = ?, salt = ? WHERE id = ?", [newDbHash, newSalt, userId], (err) => {
-            if (err) {
-                console.error(err);
-                return res.json({ success: false, message: "修改失败，服务器错误" });
-            }
-        }).then(() => {
-            logAction(req, 'CHANGE_PASSWORD', '修改自己的密码'); // 记录修改密码
-            // 修改成功后不再强制登出，直接返回成功信息
-            res.json({ success: true, message: "密码修改成功" });
-        });
-    });
+        await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE id = ?", [newDbHash, newSalt, userId]);
+
+        logAction(req, 'CHANGE_PASSWORD', '修改自己的密码');
+        res.json({ success: true, message: "密码修改成功" });
+    } catch (err) {
+        console.error("Change Password Error:", err);
+        res.json({ success: false, message: "修改失败，服务器错误" });
+    }
 });
 
 // 添加新用户
-app.post('/admin/users/add', requireLogin, requireSuperAdmin, (req, res) => {
-    let { username, password } = req.body;
-    username = sanitizeStr(username, 50);
+app.post('/admin/users/add', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        let { username, password } = req.body;
+        username = sanitizeStr(username, 50);
 
-    if (username && password) {
-        // 第一步：模拟前端哈希 (sha256(plain))
-        const clientHash = sha256(password);
-        // 第二步：生成盐
-        const salt = generateSalt();
-        // 第三步：计算后端存储哈希
-        const dbHash = computeBackendHash(clientHash, salt);
+        if (username && password) {
+            const clientHash = sha256(password);
+            const salt = generateSalt();
+            const dbHash = computeBackendHash(clientHash, salt);
 
-        pool.execute("INSERT INTO users (username, password, salt) VALUES (?, ?, ?)", [username, dbHash, salt]).then(() => {
-            logAction(req, 'ADD_USER', `添加管理员: ${username}`); // 记录添加用户
+            // 检查用户名是否已存在
+            const [existingRows] = await pool.query("SELECT id FROM nav_users WHERE username = ?", [username]);
+            if (existingRows.length > 0) {
+                return res.send('<script>alert("用户名已存在，请不要重复添加！"); window.location.href="/admin/users";</script>');
+            }
+
+            await pool.execute("INSERT INTO nav_users (username, password, salt) VALUES (?, ?, ?)", [username, dbHash, salt]);
+            logAction(req, 'ADD_USER', `添加管理员: ${username}`);
             res.redirect('/admin/users');
-        });
-    } else {
-        res.redirect('/admin/users');
+        } else {
+            res.redirect('/admin/users');
+        }
+    } catch (err) {
+        console.error("Add User Error:", err);
+        res.send('<script>alert("添加用户失败！请稍后重试"); window.location.href="/admin/users";</script>');
     }
 });
 
 // 删除用户
-app.post('/admin/users/delete', requireLogin, requireSuperAdmin, (req, res) => {
-    const id = parseInt(req.body.id);
-    if (id && id !== req.session.user.id) {
-        // 先查后删以记录用户名
-        pool.query("SELECT username FROM users WHERE id = ?", [id]).then(([rows, fields]) => {
+app.post('/admin/users/delete', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        const id = parseInt(req.body.id);
+        if (id && id !== req.session.user.id) {
+            const [rows] = await pool.query("SELECT username FROM nav_users WHERE id = ?", [id]);
             const targetName = rows[0] ? rows[0].username : "Unknown ID:" + id;
-            pool.execute("DELETE FROM users WHERE id = ?", [id]).then(() => {
-                logAction(req, 'DELETE_USER', `删除管理员: ${targetName}`); // 记录删除用户
-                res.redirect('/admin/users');
-            });
-        });
-    } else {
-        res.redirect('/admin/users'); // 不能删除自己
+
+            await pool.execute("DELETE FROM nav_users WHERE id = ?", [id]);
+            logAction(req, 'DELETE_USER', `删除管理员: ${targetName}`);
+            res.redirect('/admin/users');
+        } else {
+            res.redirect('/admin/users'); // 不能删除自己
+        }
+    } catch (err) {
+        console.error("Delete User Error:", err);
+        res.send('<script>alert("删除用户失败！请稍后重试"); window.location.href="/admin/users";</script>');
     }
 });
 
 // 超管重置用户密码--直接设置新密码即可
-app.post('/admin/users/reset-password', requireLogin, requireSuperAdmin, (req, res) => {
-    const { id, password } = req.body;
-    // password 应该是前端传来的哈希值
-    if (!id || !password) {
-        return res.json({ success: false, message: "参数错误" });
-    }
-
-    // 生成新盐
-    const salt = generateSalt();
-    // 计算数据库存储哈希
-    const dbHash = computeBackendHash(password, salt);
-
-    pool.execute("UPDATE users SET password = ?, salt = ? WHERE id = ?", [dbHash, salt, id], (err) => {
-        if (err) {
-            console.error(err);
-            return res.json({ success: false, message: "重置失败" });
+app.post('/admin/users/reset-password', requireLogin, requireSuperAdmin, async (req, res) => {
+    try {
+        const { id, password } = req.body;
+        if (!id || !password) {
+            return res.json({ success: false, message: "参数错误" });
         }
-    }).then(() => {
-        // 简单记录ID，如果需要用户名需要额外查询
+
+        const salt = generateSalt();
+        const dbHash = computeBackendHash(password, salt);
+
+        await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE id = ?", [dbHash, salt, id]);
         logAction(req, 'CHANGE_PASSWORD', `admin更改用户ID:${id} 的密码`);
 
         res.json({ success: true, message: "该用户密码已重置成功" });
-    });
+    } catch (err) {
+        console.error("Reset User Password Error:", err);
+        res.json({ success: false, message: "重置失败" });
+    }
 });
 
 // 网址收录申请处理接口
-app.post('/admin/requests/handle', requireLogin, (req, res) => {
-    const { id, action } = req.body;
-    const reqId = parseInt(id, 10);
-    if (!reqId) return res.redirect('/admin/requests');
-    if (action === 'approve') {
-        pool.query("SELECT * FROM requests WHERE id = ?", [reqId]).then(([rows, fields]) => {
+app.post('/admin/requests/handle', requireLogin, async (req, res) => {
+    try {
+        const { id, action } = req.body;
+        const reqId = parseInt(id, 10);
+        if (!reqId) return res.redirect('/admin/requests');
+
+        if (action === 'approve') {
+            const [rows] = await pool.query("SELECT * FROM nav_requests WHERE id = ?", [reqId]);
             if (rows.length === 0 || !rows[0]) return res.redirect('/admin/requests');
             const row = rows[0];
-            // 审批时暂不处理图标下载，保持原样，或后续编辑时处理
-            pool.execute("INSERT INTO links (title, url, category, tags, clicks) VALUES (?, ?, ?, ?, 0)",
-                [row.title, row.url, row.category || '未分类', '']).then(() => {
-                    pool.execute("UPDATE requests SET status = 'approved' WHERE id = ?", [reqId]);
-                    logAction(req, 'APPROVE_REQUEST', `通过收录申请: ${row.title} (${row.url})`);
-                    res.redirect('/admin/requests');
-                });
-        });
-    } else if (action === 'reject') {
-        // 先查后删以记录
-        pool.query("SELECT title, url FROM requests WHERE id = ?", [reqId]).then(([rows, fields]) => {
+
+            await pool.execute("INSERT INTO nav_links (title, url, category) VALUES (?, ?, ?)",
+                [row.title, row.url, row.category || '未分类']);
+
+            await pool.execute("UPDATE nav_requests SET status = 'approved' WHERE id = ?", [reqId]);
+            logAction(req, 'APPROVE_REQUEST', `通过收录申请: ${row.title} (${row.url})`);
+            res.redirect('/admin/requests');
+
+        } else if (action === 'reject') {
+            const [rows] = await pool.query("SELECT title, url FROM nav_requests WHERE id = ?", [reqId]);
             const info = rows[0] ? `${rows[0].title}` : `ID:${reqId}`;
-            pool.execute("UPDATE requests SET status = 'rejected' WHERE id = ?", [reqId]).then(() => {
-                logAction(req, 'REJECT_REQUEST', `拒绝收录申请: ${info}`);
-                res.redirect('/admin/requests');
-            });
-        });
-    } else {
-        res.redirect('/admin/requests');
+
+            await pool.execute("UPDATE nav_requests SET status = 'rejected' WHERE id = ?", [reqId]);
+            logAction(req, 'REJECT_REQUEST', `拒绝收录申请: ${info}`);
+            res.redirect('/admin/requests');
+        } else {
+            res.redirect('/admin/requests');
+        }
+    } catch (err) {
+        console.error("Handle Request Error:", err);
+        res.send('<script>alert("处理申请失败！请稍后重试"); window.location.href="/admin/requests";</script>');
     }
 });
 
 // 网址新增 - 修改为 async 以支持图标下载
-app.post('/admin/add', requireLogin, async (req, res) => {
-    // 安全处理：清洗输入
-    let { title, url, icon, category, tags } = req.body;
-    title = sanitizeStr(title, 50);
-    url = sanitizeUrl(url, 500);
-    icon = sanitizeUrl(icon, 500);
-    category = sanitizeStr(category, 50);
-    tags = sanitizeStr(tags, 200);
-
-    // 安全处理：URL 校验
-    if (!isValidUrl(url) || !isValidUrl(icon)) {
-        return res.send('<script>alert("URL 格式不安全（禁止 javascript: 等协议）");history.back();</script>');
-    }
-
-    let finalIcon = icon || '';
+app.post('/admin/addLink', requireLogin, async (req, res) => {
     try {
-        finalIcon = await processIcon(icon, url);
-    } catch (e) {
-        console.error("Icon process error:", e);
-    }
+        let { title, url, icon, category } = req.body;
+        title = sanitizeStr(title, 50);
+        url = sanitizeUrl(url, 500);
+        icon = sanitizeUrl(icon, 500);
+        category = sanitizeStr(category, 50);
 
-    pool.execute("INSERT INTO links (title, url, icon, category, tags) VALUES (?, ?, ?, ?, ?)",
-        [title, url, finalIcon, category, tags]).then(() => {
-            logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
-            res.redirect('/admin');
-        });
+        if (!isValidUrl(url) || !isValidUrl(icon)) {
+            return res.send('<script>alert("URL 格式不安全（禁止 javascript: 等协议）");history.back();</script>');
+        }
+
+        let finalIcon = icon || '';
+        try {
+            finalIcon = await processIcon(icon, url);
+        } catch (e) {
+            console.error("Icon process error:", e);
+        }
+
+        await pool.execute("INSERT INTO nav_links (title, url, icon, category) VALUES (?, ?, ?, ?)",
+            [title, url, finalIcon, category]);
+
+        logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
+        res.redirect('/admin');
+    } catch (err) {
+        console.error("Add Link Error:", err);
+        res.send('<script>alert("添加失败，服务器错误");history.back();</script>');
+    }
 });
 
 // 网址更新 - 修改为 async 以支持图标下载
-app.post('/admin/update/:id', requireLogin, async (req, res) => {
-    const idNum = parseInt(req.params.id, 10);
-    if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
-
-    // 安全处理：清洗输入
-    let { title, url, icon, category, tags } = req.body;
-    title = sanitizeStr(title, 50);
-    url = sanitizeUrl(url, 500);
-    icon = sanitizeUrl(icon, 500);
-    category = sanitizeStr(category, 50);
-    tags = sanitizeStr(tags, 200);
-
-    if (!isValidUrl(url) || !isValidUrl(icon)) {
-        return res.send('<script>alert("URL 格式不安全");history.back();</script>');
-    }
-
-    let finalIcon = icon || '';
+app.post('/admin/updateLink/:id', requireLogin, async (req, res) => {
     try {
-        finalIcon = await processIcon(icon, url);
-    } catch (e) {
-        console.error("Icon process error:", e);
-    }
+        const idNum = parseInt(req.params.id, 10);
+        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
-    pool.execute("UPDATE links SET title = ?, url = ?, icon = ?, category = ?, tags = ? WHERE id = ?",
-        [title, url, finalIcon, category, tags, idNum]).then(() => {
-            logAction(req, 'UPDATE_LINK', `更新网址 ID:${idNum}: ${title}`);
-            res.redirect('/admin');
-        });
+        let { title, url, icon, category } = req.body;
+        title = sanitizeStr(title, 50);
+        url = sanitizeUrl(url, 500);
+        icon = sanitizeUrl(icon, 500);
+        category = sanitizeStr(category, 50);
+
+        if (!isValidUrl(url) || !isValidUrl(icon)) {
+            return res.send('<script>alert("URL 格式不安全");history.back();</script>');
+        }
+
+        let finalIcon = icon || '';
+        try {
+            finalIcon = await processIcon(icon, url);
+        } catch (e) {
+            console.error("Icon process error:", e);
+        }
+
+        await pool.execute("UPDATE nav_links SET title = ?, url = ?, icon = ?, category = ? WHERE id = ?",
+            [title, url, finalIcon, category, idNum]);
+
+        logAction(req, 'UPDATE_LINK', `更新网址 ID:${idNum}: ${title}`);
+        res.redirect('/admin');
+    } catch (err) {
+        console.error("Update Link Error:", err);
+        res.send('<script>alert("更新失败，服务器错误");history.back();</script>');
+    }
 });
 
-app.post('/admin/delete/:id', requireLogin, (req, res) => {
-    const idNum = parseInt(req.params.id, 10);
-    if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
+app.post('/admin/deleteLink', requireLogin, async (req, res) => {
+    try {
+        const idNum = parseInt(req.body.id);
+        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
-    // 查询标题用于日志
-    pool.query("SELECT title FROM links WHERE id=?", [idNum]).then(([rows, fields]) => {
+        const [rows] = await pool.query("SELECT title FROM nav_links WHERE id=?", [idNum]);
         const title = rows[0] ? rows[0].title : 'Unknown';
-        pool.execute("DELETE FROM links WHERE id = ?", [idNum]).then(() => {
-            logAction(req, 'DELETE_LINK', `删除网址 ID:${idNum} (${title})`);
-            res.redirect('/admin');
-        });
-    });
+
+        await pool.execute("DELETE FROM nav_links WHERE id = ?", [idNum]);
+
+        logAction(req, 'DELETE_LINK', `删除网址 ID:${idNum} (${title})`);
+        res.redirect('/admin');
+    } catch (err) {
+        console.error("Delete Link Error:", err);
+        res.redirect('/admin');
+    }
 });
 
 // 新增：TXT 批量导入功能
 app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, res) => {
     if (!req.file) return res.send('<script>alert("请选择文件");history.back();</script>');
 
-    // 安全处理：检查文件过大（multer limits其实已经拦截，这里是双重保险或者处理错误，简单处理）
-    // 当前multer配置如果超过大小会抛出错误，会被express捕获，这里主要处理正常流程
+    // 自动清理文件的辅助函数
+    const cleanup = () => {
+        if (req.file && req.file.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    };
 
     try {
-        // 安全处理：读取文件指定编码，防止二进制文件乱读
         const fileContent = fs.readFileSync(req.file.path, 'utf-8');
         const lines = fileContent.split(/\r?\n/);
         let count = 0;
 
         for (const line of lines) {
             if (!line.trim()) continue;
-            // 格式: 类别,标题,url,图标地址
             const parts = line.split(',');
             if (parts.length < 3) continue;
 
@@ -823,64 +925,87 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
             const title = sanitizeStr(parts[1], 50);
             const url = sanitizeUrl(parts[2], 500);
             const iconRaw = sanitizeUrl(parts[3] || '', 500);
-            const tags = '';
 
-            // 安全处理：校验导入的 URL
             if (title && url && isValidUrl(url) && isValidUrl(iconRaw)) {
                 let finalIcon = iconRaw;
-                // 处理图标逻辑(如果 iconRaw 是 http 地址，则按 processIcon 逻辑处理)
                 try {
                     finalIcon = await processIcon(iconRaw, url);
                 } catch (e) { }
 
-                await new Promise((resolve) => {
-                    pool.execute("INSERT INTO links (title, url, category, icon, tags) VALUES (?, ?, ?, ?, ?)",
-                        [title, url, category, finalIcon, tags]).then(() => {
-                            count++;
-                            resolve();
-                        });
-                });
+                await pool.execute("INSERT INTO nav_links (title, url, category, icon) VALUES (?, ?, ?, ?)",
+                    [title, url, category, finalIcon]);
+                count++;
             }
         }
 
-        // 清理临时文件
-        if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-
+        cleanup();
         logAction(req, 'IMPORT_TXT', `TXT批量导入数据 ${count} 条`);
         res.send(`<script>alert("成功导入 ${count} 条数据"); location.href="/admin";</script>`);
 
     } catch (e) {
-        console.error(e);
-        if (req.file && req.file.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        console.error("Import TXT Error:", e);
+        cleanup();
         res.send(`<script>alert("导入失败: ${e.message}"); history.back();</script>`);
     }
 });
 
-app.post('/admin/batch-delete', requireLogin, (req, res) => {
-    const ids = req.body.ids;
-    // console.log(ids);
-    if (!Array.isArray(ids) || ids.length === 0) {
-        return res.json({ success: false, message: "请选择要删除的项" });
+// 网址数据导出
+app.post('/admin/export-txt', requireLogin, async (req, res) => {
+    try {
+        const [rows] = await pool.query("SELECT * FROM nav_links ORDER BY id DESC");
+        let content = '';
+        rows.forEach(row => {
+            content += `${row.category || ''},${row.title || ''},${row.url || ''},${row.icon || ''}\n`;
+        });
+        const filename = `nav_links_export_${Date.now()}.txt`;
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.send(content);
+    } catch (err) {
+        console.error("Export Error:", err);
+        res.send('<script>alert("导出失败！请稍后重试"); window.location.href="/admin";</script>');
     }
-    const validIds = ids.map(id => parseInt(id, 10)).filter(id => Number.isFinite(id) && id > 0);
-    if (validIds.length === 0) {
-        return res.json({ success: false, message: "没有有效的ID" });
-    }
+});
 
-    // 查询标题用于日志
-    pool.query(`SELECT id, title FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds).then(([rows, fields]) => {
+// 新增：获取分类信息的 API 接口
+app.get('/api/categories', async (req, res) => {
+    try {
+        const [rows] = await pool.query("SELECT id, category, description FROM nav_categories ORDER BY category");
+        res.json({ success: true, categories: rows });
+    } catch (err) {
+        console.error("Get Categories Error:", err);
+        res.json({ success: false, message: "获取分类失败" });
+    }
+});
+
+app.post('/admin/batch-delete', requireLogin, async (req, res) => {
+    try {
+        const ids = req.body.ids;
+        if (!Array.isArray(ids) || ids.length === 0) {
+            return res.json({ success: false, message: "请选择要删除的项" });
+        }
+        const validIds = ids.map(id => parseInt(id, 10)).filter(id => Number.isFinite(id) && id > 0);
+        if (validIds.length === 0) {
+            return res.json({ success: false, message: "没有有效的ID" });
+        }
+
+        const placeholders = validIds.map(() => '?').join(',');
+        const [rows] = await pool.query(`SELECT id, title FROM nav_links WHERE id IN (${placeholders})`, validIds);
         const titlesMap = {};
         rows.forEach(r => { titlesMap[r.id] = r.title; });
 
-        pool.execute(`DELETE FROM links WHERE id IN (${validIds.map(() => '?').join(',')})`, validIds).then(() => {
-            validIds.forEach(id => {
-                const title = titlesMap[id] || '未找到网站标题';
-                logAction(req, 'BATCH_DELETE_LINK', `批量删除网址 ID:${id} (${title})`);
-            });
-        }).then(() => {
-            res.json({ success: true, message: "选中的网址已删除" });
+        await pool.execute(`DELETE FROM nav_links WHERE id IN (${placeholders})`, validIds);
+
+        validIds.forEach(id => {
+            const title = titlesMap[id] || '未找到网站标题';
+            logAction(req, 'BATCH_DELETE_LINK', `批量删除网址 ID:${id} (${title})`);
         });
-    });
+
+        res.json({ success: true, message: "选中的网址已删除" });
+    } catch (err) {
+        console.error("Batch Delete Error:", err);
+        res.json({ success: false, message: "批量删除失败" });
+    }
 });
 
 app.get('/logout', (req, res) => {

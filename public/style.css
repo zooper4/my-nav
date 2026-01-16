@@ -422,6 +422,18 @@ body:has(.sidebar.collapsed) .container,
     pointer-events: none;
 }
 
+.search-clear-icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 15px;
+    color: #999;
+    user-select: none;
+    display: none;
+}
+
 /* Mobile responsive for top bar */
 @media (max-width: 768px) {
     .top-bar {
@@ -1048,6 +1060,10 @@ body:has(.sidebar.collapsed) .container,
 /* Modals */
 .modal {
     display: none;
+    align-items: center;
+    /* 垂直居中 */
+    justify-content: center;
+    /* 水平居中 */
     position: fixed;
     z-index: 1000;
     left: 0;
@@ -1055,7 +1071,7 @@ body:has(.sidebar.collapsed) .container,
     width: 100%;
     height: 100%;
     background-color: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
+    /* backdrop-filter: blur(4px); */
 }
 
 .modal-content {

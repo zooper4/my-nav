@@ -39,7 +39,7 @@
                 <% } %>
         </div>
         <div class="sidebar-footer">
-            <a href="/request"
+            <a href="/request" target="_blank" rel="noopener noreferrer"
                 style="display: inline-flex; align-items: center;gap: 8px; background: var(--primary-color); color: #fff; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
                 <i class="fas fa-plus-circle"></i> 添加网址
             </a>
@@ -61,6 +61,9 @@
                 <i class="fas fa-search search-icon"></i>
                 <input id="main-search-input" class="main-search-input" type="text" placeholder="搜索网站 / URL / IP"
                     oninput="filterLinks()">
+                <!-- 清空按钮 -->
+                <i class="fas fa-times search-clear-icon" title="清空搜索" onclick="
+                    document.getElementById('main-search-input').value=''; filterLinks();"></i>
             </div>
 
             <div class="top-info">
@@ -87,7 +90,8 @@
                                 <% categories[category].forEach(function (link) { let finalUrl=link.url; if (finalUrl &&
                                     !finalUrl.match(/^https?:\/\//i)) { finalUrl='http://' + finalUrl; } %>
                                     <a href="<%= finalUrl %>" class="link-card" target="_blank"
-                                        title="<%= link.title %>" onclick="trackClick('<%= link.id %>')"
+                                        rel="noopener noreferrer" title="<%= link.title %>"
+                                        onclick="trackClick('<%= link.id %>')"
                                         data-title="<%= link.title.toLowerCase() %>"
                                         data-url="<%= (link.url || '').toLowerCase() %>"
                                         data-ip="<%= (link.ip || '').toLowerCase() %>">
@@ -136,10 +140,11 @@
                                 style="background: var(--bg-card); display: inline-block; padding: 30px 50px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-md);">
                                 <i class="fas fa-search"
                                     style="font-size: 48px; color: var(--text-muted); margin-bottom: 20px;"></i>
-                                <h3 style="color: var(--text-main); margin: 0 0 20px 0; font-weight: 700;">找不到网站</h3>
-                                <a href="/request"
+                                <h3 style="color: var(--text-main); margin: 0 0 20px 0; font-weight: 700;">找不到网站
+                                </h3>
+                                <a href="/request" target="_blank" rel="noopener noreferrer"
                                     style="display: inline-flex; align-items: center; gap: 8px; background: var(--primary-color); color: #fff; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
-                                    <i class="fas fa-plus-circle"></i> 我要申请增加
+                                    <i class="fas fa-plus-circle"></i> 申请添加网址
                                 </a>
                             </div>
                         </div>
@@ -147,12 +152,12 @@
 
         <!-- 底部样式统一使用 CSS 变量，确保在浅色背景下可见 -->
         <footer style="text-align: center; margin-top: auto; padding: 40px 0 20px; color: var(--text-muted);">
-            <a href="/login"
+            <a href="/login" target="_blank" rel="noopener noreferrer"
                 style="color: var(--text-muted); text-decoration: none; opacity: 0.8; font-size: 14px; transition: color 0.2s;"
                 onmouseover="this.style.color='var(--primary-color)'" onmouseout="this.style.color='var(--text-muted)'">
                 <i class="fas fa-user-cog"></i> 管理员登录
             </a>
-            <p style="margin: 10px 0 0; opacity: 0.6; color: var(--text-muted); font-size: 12px;">©Rongzhen Yan</p>
+            <p style="margin: 10px 0 0; opacity: 0.6; color: var(--text-muted); font-size: 12px;">©信息科技部</p>
         </footer>
     </div>
 
@@ -232,6 +237,10 @@
             if (noResult) {
                 noResult.style.display = globalHasVisible ? 'none' : 'block';
             }
+
+            // Update clear button visibility
+            const clearBtn = document.querySelector('.search-clear-icon');
+            clearBtn.style.display = keyword.trim() === '' ? 'none' : 'block';
         }
 
         // 侧边栏菜单平滑滚动
@@ -251,8 +260,8 @@
         document.addEventListener("DOMContentLoaded", function () {
             const observerOptions = {
                 root: null,
-                rootMargin: '0px',
-                // threshold: 0.1 // 元素出现 10% 时触发
+                rootMargin: '0px 0px -5% 0px', // 提前在底部触发，减少来回抖动
+                // threshold: 0.15                 // 元素至少 15% 可见时触发
             };
 
             const observer = new IntersectionObserver((entries, observer) => {
