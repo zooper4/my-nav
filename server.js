@@ -226,7 +226,7 @@ app.get('/', async (req, res) => {
             clientIp = clientIp.substr(7);
         }
 
-        const [rows] = await pool.query("SELECT a.* FROM nav_links a left join nav_categories b on a.category=b.category where b.visibility=1 ORDER BY a.id DESC");
+        const [rows] = await pool.query("SELECT a.* FROM nav_links a left join nav_categories b on a.category=b.category where b.visibility=1 ORDER BY b.sort_order ASC, a.id ASC");
         const categories = {};
         const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
         if (topLinks.length > 0) {
@@ -557,10 +557,10 @@ app.post('/admin/category/add', requireLogin, async (req, res) => {
         category = sanitizeStr(category, 50);
         visibility = sanitizeStr(visibility, 20);
         description = sanitizeStr(description, 500);
-
+        let sortOrder = parseInt(req.body.sortOrder, 10) || 0;
         if (category) {
-            await pool.execute("INSERT INTO nav_categories (category, visibility, description) VALUES (?, ?, ?)",
-                [category, visibility, description]);
+            await pool.execute("INSERT INTO nav_categories (category, visibility, description, sort_order) VALUES (?, ?, ?, ?)",
+                [category, visibility, description, sortOrder]);
             logAction(req, 'ADD_CATEGORY', `添加分类: ${category}`);
             res.redirect('/admin/category');
         } else {
@@ -577,10 +577,11 @@ app.post('/admin/category/add', requireLogin, async (req, res) => {
 app.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
     try {
         const id = parseInt(req.params.id);
-        let { category, visibility, description } = req.body;
+        let { category, visibility, description, sortOrder } = req.body;
         category = sanitizeStr(category, 50);
         visibility = sanitizeStr(visibility, 20);
         description = sanitizeStr(description, 500);
+        sortOrder = parseInt(sortOrder, 10) || 0;
 
         if (id && category) {
             const [rows] = await pool.query("SELECT category FROM nav_categories WHERE id = ?", [id]);
@@ -589,8 +590,8 @@ app.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
             }
             const oldCategoryName = rows[0].category;
 
-            await pool.execute("UPDATE nav_categories SET category = ?, visibility = ?, description = ? WHERE id = ?",
-                [category, visibility, description, id]);
+            await pool.execute("UPDATE nav_categories SET category = ?, visibility = ?, description = ?, sort_order = ? WHERE id = ?",
+                [category, visibility, description, sortOrder, id]);
             logAction(req, 'UPDATE_CATEGORY', `更新分类: ${oldCategoryName} -> ${category}`);
             res.redirect('/admin/category');
         }
@@ -970,7 +971,7 @@ app.post('/admin/export-txt', requireLogin, async (req, res) => {
 // 新增：获取分类信息的 API 接口
 app.get('/api/categories', async (req, res) => {
     try {
-        const [rows] = await pool.query("SELECT id, category, description FROM nav_categories ORDER BY category");
+        const [rows] = await pool.query("SELECT id, category, description FROM nav_categories ORDER BY sort_order ASC, id ASC");
         res.json({ success: true, categories: rows });
     } catch (err) {
         console.error("Get Categories Error:", err);

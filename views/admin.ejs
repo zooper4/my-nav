@@ -364,9 +364,10 @@
                                 <table class="admin-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 25%; text-align: center;">分类名称</th>
-                                            <th style="width: 30%; text-align: center;">描述</th>
+                                            <th style="width: 20%; text-align: center;">分类名称</th>
+                                            <th style="width: 25%; text-align: center;">描述</th>
                                             <th style="width: 10%; text-align: center;">状态</th>
+                                            <th style="width: 10%; text-align: center;">排序</th>
                                             <th style="width: 20%; text-align: center;">创建时间</th>
                                             <th style="width: 15%; text-align: center;">操作</th>
                                         </tr>
@@ -387,6 +388,9 @@
                                                 </td>
                                                 <td style="text-align: center;">
                                                     <%= cat.visibility===1 ? '显示' : '隐藏' %>
+                                                </td>
+                                                <td style="text-align: center;">
+                                                    <%= cat.sort_order %>
                                                 </td>
                                                 <td style="text-align: center;">
                                                     <%= formatDateTime(cat.create_time) %>
@@ -464,6 +468,10 @@
                                             <label>描述</label>
                                             <input type="text" name="description" required maxlength="500">
                                         </div>
+                                        <div class="modal-form-group">
+                                            <label>排序（数值越小越靠前）</label>
+                                            <input type="number" name="sortOrder" value="0" min="0" required>
+                                        </div>
                                         <div style="text-align: right; margin-top: 30px;">
                                             <button type="button" class="login-btn btn-secondary"
                                                 style="width:auto; margin-right:10px;"
@@ -495,6 +503,11 @@
                                         <div class="modal-form-group">
                                             <label>描述</label>
                                             <input type="text" name="description" id="edit-description" maxlength="500">
+                                        </div>
+                                        <div class="modal-form-group">
+                                            <label>排序（数值越小越靠前）</label>
+                                            <input type="number" name="sortOrder" id="edit-sortOrder" value="0" min="0"
+                                                required>
                                         </div>
                                         <div style="text-align: right; margin-top: 30px;">
                                             <button type="button" class="login-btn btn-secondary"

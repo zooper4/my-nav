@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS nav_categories (
   category VARCHAR(100) NOT NULL COMMENT '分类名称',
   visibility BOOLEAN DEFAULT TRUE COMMENT '是否可见（true显示，false隐藏）',
   description TEXT COMMENT '分类描述',
+  sort_order INT DEFAULT 0 COMMENT '分类排序顺序，数值越小越靠前',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME DEFAULT CURRENT_TIMESTAMP 
     ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
