@@ -17,24 +17,33 @@
 
     <div class="container" style="justify-content: center; align-items: center; min-height: 100vh;">
         <!-- Container form styles are now handled in style.css (.container form) -->
-        <form action="/request" method="POST">
+        <form action="/request" method="POST" style="width: 40%;">
             <h2
-                style="margin-top: 0; text-align: center; margin-bottom: 30px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                style="margin-top: 0; text-align: center; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px;">
                 <i class="fas fa-plus-circle" style="color: var(--primary-color);"></i> 申请网站收录
             </h2>
 
             <!-- Inputs use classless structure but inherit form styles from CSS -->
-            <div style="margin-bottom: 20px;">
+            <div>
+                <label>申请人姓名</label>
+                <input type="text" name="applicant" required placeholder="您的姓名">
+            </div>
+            <div>
+                <label>申请人电话</label>
+                <input type="tel" name="phone" required placeholder="您的电话号码">
+                <span id="phoneHint" style="color: red; display: none; font-size: 12px;"></span>
+            </div>
+            <div>
                 <label>网站名称</label>
-                <input type="text" name="title" required placeholder="例如：内部办公OA系统">
+                <input type=" text" name="title" required placeholder="例如：内部办公OA系统">
             </div>
 
-            <div style="margin-bottom: 20px;">
+            <div>
                 <label>网站地址 (URL)</label>
-                <input type="url" name="url" required placeholder="http://">
+                <input type="text" name="url" required" placeholder="例如：https://oa.yourcompany.com">
             </div>
 
-            <div style="margin-bottom: 20px;">
+            <div>
                 <label>建议分类</label>
                 <select name="category" required
                     style="width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; font-size: 14px; outline: none; background: #f8fafc; color: var(--text-main);">
@@ -42,9 +51,10 @@
                 </select>
             </div>
 
-            <div style="margin-bottom: 30px;">
+            <div>
                 <label>申请理由/备注</label>
-                <textarea name="description" rows="3" placeholder="简述该网站用途..." style="resize: vertical;"></textarea>
+                <textarea name="description" rows="3" placeholder="简述该网站用途..." style="resize: vertical;"
+                    required></textarea>
             </div>
 
             <button type="submit">提交申请</button>
@@ -73,8 +83,24 @@
                         });
                     }
                 } catch (e) {
-                    console.error('Failed to load categories:', e);
+                    console.error('加载网址分类信息失败！失败信息:', e);
                 }
+            }
+
+            // Restrict phone input to digits and hyphens only
+            const phoneInput = document.querySelector('input[name="phone"]');
+            if (phoneInput) {
+                phoneInput.addEventListener('input', function (e) {
+                    if (this.value.match(/[^0-9\-]/)) {
+                        const hint = document.getElementById('phoneHint');
+                        hint.textContent = '联系电话只能包含数字和连字符（-）！';
+                        hint.style.display = 'block';
+                        setTimeout(() => {
+                            hint.style.display = 'none';
+                        }, 2000);
+                    }
+                    this.value = this.value.replace(/[^0-9\-]/g, '');
+                });
             }
         });
     </script>

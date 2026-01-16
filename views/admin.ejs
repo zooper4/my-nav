@@ -535,6 +535,8 @@
                                                     <th>URL</th>
                                                     <th>分类</th>
                                                     <th>申请理由</th>
+                                                    <th>申请人</th>
+                                                    <th>联系电话</th>
                                                     <th>状态</th>
                                                     <th>时间</th>
                                                     <th style="text-align: right;">操作</th>
@@ -562,15 +564,24 @@
                                                             title="<%= req.description %>">
                                                             <%= req.description %>
                                                         </td>
-                                                        <!-- 新增：状态展示（默认 pending） -->
+                                                        <td>
+                                                            <div>
+                                                                <%= req.applicant %>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                <%= req.phone %>
+                                                            </div>
+                                                        </td>
                                                         <% const st=(req.status || 'pending' ); %>
                                                             <td>
                                                                 <% if (st==='approved' ) { %>
                                                                     <span class="status-badge"
-                                                                        style="background: var(--success-color);">已通过</span>
+                                                                        style="color: var(--success-color);">已通过</span>
                                                                     <% } else if (st==='rejected' ) { %>
                                                                         <span class="status-badge"
-                                                                            style="background: var(--danger-color);">已拒绝</span>
+                                                                            style="color: var(--danger-color);">已拒绝</span>
                                                                         <% } else { %>
                                                                             <span
                                                                                 class="status-badge badge-blue">待处理</span>
@@ -1043,7 +1054,7 @@
                         });
                     }
                 } catch (e) {
-                    console.error('Failed to load categories:', e);
+                    console.error('加载网址分类信息失败！失败信息:', e);
                     select.innerHTML = '<option value="">加载失败</option>';
                 }
             }

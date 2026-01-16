@@ -251,21 +251,23 @@ app.get('/request', (req, res) => {
 app.post('/request', async (req, res) => {
     try {
         // 安全处理：清洗输入
-        let { title, url, category, description } = req.body;
+        let { applicant, phone, title, url, category, description } = req.body;
+        applicant = sanitizeStr(applicant, 50);
+        phone = sanitizeStr(phone, 20);
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
         category = sanitizeStr(category, 50);
         description = sanitizeStr(description, 500);
 
-        if (!title || !url) return res.send('<script>alert("请填写必要信息");history.back();</script>');
+        // if (!title || !url) return res.send('<script>alert("请填写必要信息");history.back();</script>');
 
         // 安全处理：URL 校验
         if (!isValidUrl(url)) {
             return res.send('<script>alert("提交的 URL 包含不安全内容");history.back();</script>');
         }
 
-        await pool.execute("INSERT INTO nav_requests (title, url, category, description) VALUES (?, ?, ?, ?)",
-            [title, url, category, description]);
+        await pool.execute("INSERT INTO nav_requests (applicant, phone, title, url, category, description) VALUES (?, ?, ?, ?, ?, ?)",
+            [applicant, phone, title, url, category, description]);
 
         res.send("<script>alert('您的申请已提交，等待管理员审核。'); window.location.href='/';</script>");
     } catch (err) {
