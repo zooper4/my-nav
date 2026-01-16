@@ -165,7 +165,7 @@ body:has(.sidebar.collapsed) .container,
     left: 0;
     bottom: 0;
     width: 220px;
-    background: var(--bg-sidebar);
+    background: rgba(44, 63, 95, 0.8);
     /* 增加侧边栏右侧边框对比度 */
     border-right: 1px solid #e2e8f0;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
@@ -224,10 +224,10 @@ body:has(.sidebar.collapsed) .container,
     gap: 8px;
     font-size: 1.2rem;
     font-weight: 700;
-    color: var(--text-main);
+    color: #ffffff;
     height: 56px;
     margin-bottom: 16px;
-    border-bottom: 1px solid #e2e8f0;
+    /* border-bottom: 2px solid #e2e8f0; */
 }
 
 .sidebar-logo {
@@ -243,9 +243,9 @@ body:has(.sidebar.collapsed) .container,
     padding: 12px 16px;
     font-size: 1rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: #ffffff;
     text-align: center;
-    border-top: 1px solid #e2e8f0;
+    /* border-top: 2px solid #e2e8f0; */
 }
 
 .sidebar-nav {
@@ -278,7 +278,7 @@ body:has(.sidebar.collapsed) .container,
     justify-content: center;
     gap: 12px;
     padding: 12px;
-    color: var(--text-muted);
+    color: #ffffff;
     text-decoration: none;
     border-radius: 8px;
     font-size: 14px;
@@ -288,8 +288,8 @@ body:has(.sidebar.collapsed) .container,
 }
 
 .sidebar-link:hover {
-    background: rgba(59, 130, 246, 0.12);
-    color: var(--primary-color);
+    background: rgba(224, 242, 255, 0.4);
+    color: #ffffff;
     /* 悬停时文本略微放大 */
     transform: scale(1.02);
     font-weight: 600;
@@ -325,7 +325,7 @@ body:has(.sidebar.collapsed) .container,
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
+    color: #ffffff;
     opacity: 0.5;
     transition: 0.2s;
     z-index: 105;
@@ -924,14 +924,14 @@ body:has(.sidebar.collapsed) .container,
     padding: 16px;
     text-align: center;
     cursor: pointer;
-    color: var(--text-muted);
+    color: #ffffff;
     border-top: 1px solid var(--border-color);
     background: transparent;
     transition: 0.2s;
 }
 
 .sidebar-toggle-btn:hover {
-    color: var(--primary-color);
+    color: #ffffff;
     background: #f8fafc;
 }
 
