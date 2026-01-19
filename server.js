@@ -3,14 +3,13 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const session = require('express-session');
 const path = require('path');
-const crypto = require('crypto'); // 引入 crypto 模块
+const crypto = require('crypto');
 const fs = require('fs'); // 引入文件系统模块
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
 const multer = require('multer'); // 引入 multer
 const config = require('./config'); // 新增：集中配置
-
 const app = express();
 // 创建mysql数据库连接池
 const pool = mysql.createPool({
@@ -49,11 +48,63 @@ function generateSalt() {
     return crypto.randomBytes(16).toString('hex');
 }
 
-// 核心安全逻辑：计算最终的一致性哈希
-// 逻辑：StorageHash = SHA256( FrontendHash + Salt )
-// inputHash 是前端传来的 SHA256(明文密码)，或者是后端模拟前端算出的 Hash
-function computeBackendHash(inputHash, salt) {
-    return sha256(inputHash + salt);
+// utf-8编码后进行Base64编码
+function base64EncodeUTF8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    for (const b of bytes) {
+        binary += String.fromCharCode(b);
+    }
+    return btoa(binary);
+}
+// Base64解码后进行utf-8解码
+function base64DecodeUTF8(b64) {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+}
+
+// 十六进制字符串转字节
+const hexToBytes = (hex) => {
+    const s = hex.replace(/\s+/g, '').toLowerCase();
+    if (s.length % 2) throw new Error('Invalid hex string');
+    const out = new Uint8Array(s.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+    return out;
+};
+
+/**
+ * 
+ * @param {string} text 字符串
+ * @param {string} algo 算法类型
+ * @returns {string} 十六进制字符串
+ */
+function computeHash(text, algo = 'sm3') {
+    if (algo !== 'sm3' && algo !== 'sha256') throw new Error('不支持的算法！请使用 sm3 或 sha256');
+    if (algo === 'sm3') {
+        return crypto.createHash('sm3').update(text).digest('hex');
+    } else if (algo === 'sha256') {
+        return sha256(text);
+    }
+}
+
+/**
+ * 
+ * @param {string} inputHash 十六进制字符串
+ * @param {string} salt 参与运算的盐或密钥
+ * @param {string} algo 算法类型
+ * @returns {string} 十六进制字符串
+ */
+function computeHmac(inputHash, salt, algo = 'sm3') {
+    if (algo !== 'sm3' && algo !== 'sha256') throw new Error('不支持的算法！请使用 sm3 或 sha256');
+    const secret = hexToBytes(salt);
+    const hmac = crypto.createHmac(algo, secret)
+        .update(inputHash)
+        .digest('hex');
+    return hmac;
 }
 
 // 辅助函数：生成简单的 SVG 验证码
@@ -155,11 +206,11 @@ async function processIcon(iconUrl, linkUrl = '') {
 pool.query("SELECT * FROM nav_users WHERE username = 'admin'").then(async ([rows]) => {
     if (rows.length === 0) {
         // 默认密码 123456
-        // 前端计算: sha256('123456')
-        const clientHash = sha256('123456');
+        const clientHash = computeHash('123456', 'sm3');
         const salt = generateSalt();
+        // console.log("Default admin client hash (sm3 of '123456'):", clientHash);
         // 后端合并计算前端hash+盐
-        const dbHash = computeBackendHash(clientHash, salt);
+        const dbHash = computeHmac(clientHash, salt, 'sm3');
         await pool.execute("INSERT INTO nav_users (username, password, salt) VALUES ('admin', ?, ?)", [dbHash, salt]);
         console.log("Default admin created (password: 123456)");
     }
@@ -324,7 +375,6 @@ app.get('/captcha', (req, res) => {
 app.post('/login', async (req, res) => {
     // 对用户名进行严格清洗
     const username = sanitizeStr(req.body.username || '', 50);
-    // 此时接收到的 password 应该是前端计算好的 SHA256 哈希值
     const clientHash = String(req.body.password || '').trim(); // Hash不需要额外清洗字符，格式固定
     const captchaInput = String(req.body.captcha || '').trim();
     const isJson = req.headers['accept'] && req.headers['accept'].includes('application/json');
@@ -355,7 +405,8 @@ app.post('/login', async (req, res) => {
             row = rows[0];
             // 正确的哈希+盐匹配才能通过
             if (row.salt) {
-                const computedHash = computeBackendHash(clientHash, row.salt);
+                const clientHashHex = base64DecodeUTF8(clientHash);
+                const computedHash = computeHmac(clientHashHex, row.salt, 'sm3');
                 if (computedHash === row.password) {
                     isValid = true;
                 }
@@ -402,9 +453,9 @@ app.post('/login/reset', async (req, res) => {
             return res.json({ success: false, message: '用户不存在' });
         }
 
-        const clientHash = sha256('123456');
+        const clientHash = computeHash('123456', 'sm3');
         const salt = generateSalt();
-        const dbHash = computeBackendHash(clientHash, salt);
+        const dbHash = computeHmac(clientHash, salt, 'sm3');
 
         await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE username = ?", [dbHash, salt, username]);
 
@@ -699,13 +750,15 @@ app.post('/admin/password', requireLogin, async (req, res) => {
         }
         const user = rows[0];
 
-        const computedOldHash = computeBackendHash(oldPassword, user.salt);
+        const oldPasswordHex = base64DecodeUTF8(oldPassword);
+        const computedOldHash = computeHmac(oldPasswordHex, user.salt, 'sm3');
         if (computedOldHash !== user.password) {
             return res.json({ success: false, message: "旧密码错误" });
         }
 
         const newSalt = generateSalt();
-        const newDbHash = computeBackendHash(newPassword, newSalt);
+        const newPasswordHex = base64DecodeUTF8(newPassword);
+        const newDbHash = computeHmac(newPasswordHex, newSalt, 'sm3');
 
         await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE id = ?", [newDbHash, newSalt, userId]);
 
@@ -724,9 +777,10 @@ app.post('/admin/users/add', requireLogin, requireSuperAdmin, async (req, res) =
         username = sanitizeStr(username, 50);
 
         if (username && password) {
-            const clientHash = sha256(password);
+            const clientHash = computeHash(password, 'sm3');
+            const clientHashHex = base64DecodeUTF8(clientHash);
             const salt = generateSalt();
-            const dbHash = computeBackendHash(clientHash, salt);
+            const dbHash = computeHmac(clientHashHex, salt, 'sm3');
 
             // 检查用户名是否已存在
             const [existingRows] = await pool.query("SELECT id FROM nav_users WHERE username = ?", [username]);
@@ -775,7 +829,8 @@ app.post('/admin/users/reset-password', requireLogin, requireSuperAdmin, async (
         }
 
         const salt = generateSalt();
-        const dbHash = computeBackendHash(password, salt);
+        const passwordHex = base64DecodeUTF8(password);
+        const dbHash = computeHmac(passwordHex, salt, 'sm3');
 
         await pool.execute("UPDATE nav_users SET password = ?, salt = ? WHERE id = ?", [dbHash, salt, id]);
         logAction(req, 'CHANGE_PASSWORD', `admin更改用户ID:${id} 的密码`);
