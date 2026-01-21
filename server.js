@@ -27,6 +27,21 @@ const upload = multer({
     limits: config.upload.limits
 });
 
+// 新增支持图标图片上传
+const upload_icon = multer({
+    dest: config.upload_icon.dest,
+    limits: config.upload_icon.limits,
+    fileFilter: (req, file, cb) => {
+        // 仅允许图片文件
+        if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+        } else {
+            cb(new Error('仅允许上传图片文件'));
+        }
+    }
+});
+
+
 // Middleware
 app.set('view engine', 'ejs');
 app.use(express.static('public'));
@@ -187,19 +202,20 @@ function sanitizeUrl(str, maxLength = 500) {
     return s.substring(0, maxLength);
 }
 
-// 修改：图标处理函数 - 仅保留本地逻辑，移除网络下载
-async function processIcon(iconUrl, linkUrl = '') {
-    // 如果为空，直接返回
-    if (!iconUrl) return '';
+// 修改：图标处理函数 - 支持文件上传，生成本地路径
+async function processIcon(iconFile, linkUrl = '') {
+    if (!iconFile) return '';
 
-    // 如果已经是本地路径（以 /icons/ 开头），直接返回
-    if (iconUrl.startsWith('/icons/')) return iconUrl;
+    // 生成唯一文件名，避免冲突
+    const ext = path.extname(iconFile.originalname) || '.png';
+    const filename = crypto.randomBytes(16).toString('hex') + ext;
 
-    // 如果是 http/https 开头的 URL，直接返回原链接（前端渲染时自行加载，后端不代理下载）
-    // 或者根据需求，如果您希望“不再从互联网获取”，也可以在这里返回 '' 让前端显示默认占位符
-    // 这里保留原链接让浏览器自行尝试加载是比较合理的“不代理”做法。
-    // 如果您的意思是“彻底不显示网络图标”，可以直接 return '';
-    return iconUrl;
+    // 移动文件到目标目录
+    const filepath = path.join(config.upload_icon.dest, filename);
+    await fs.promises.rename(iconFile.path, filepath);
+
+    // 返回本地路径
+    return '/icons/' + filename;
 }
 
 // 用户初始化
@@ -492,7 +508,6 @@ app.get('/admin', requireLogin, async (req, res) => {
 
         const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links ${whereClause}`, params);
         const totalCount = countRows.length ? countRows[0].count : 0; // countRows might be different structure in some drivers but usually [0].count
-        // Correct way: rows returned by count(*) usually is [{count: 123}]
 
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
@@ -877,30 +892,32 @@ app.post('/admin/requests/handle', requireLogin, async (req, res) => {
     }
 });
 
-// 网址新增 - 修改为 async 以支持图标下载
-app.post('/admin/addLink', requireLogin, async (req, res) => {
+// 网址新增 - 修改为支持图标上传
+app.post('/admin/addLink', upload_icon.single('icon'), async (req, res) => {
     try {
-        let { title, url, icon, category } = req.body;
+        let { title, url, category } = req.body;
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
-        icon = sanitizeUrl(icon, 500);
         category = sanitizeStr(category, 50);
 
-        if (!isValidUrl(url) || !isValidUrl(icon)) {
-            return res.send('<script>alert("URL 格式不安全（禁止 javascript: 等协议）");history.back();</script>');
+        if (!isValidUrl(url)) {
+            return res.send('<script>alert("URL 格式不安全");history.back();</script>');
         }
 
-        let finalIcon = icon || '';
-        try {
-            finalIcon = await processIcon(icon, url);
-        } catch (e) {
-            console.error("Icon process error:", e);
+        let finalIcon = '';
+        if (req.file) {
+            try {
+                finalIcon = await processIcon(req.file, url);
+            } catch (e) {
+                console.error("Icon upload error:", e);
+                return res.send('<script>alert("图标上传失败");history.back();</script>');
+            }
         }
 
         await pool.execute("INSERT INTO nav_links (title, url, icon, category) VALUES (?, ?, ?, ?)",
             [title, url, finalIcon, category]);
 
-        logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
+        logAction(req, 'ADD_LINK', `添加网址: ${title} (${url}) 分类: ${category}`);
         res.redirect('/admin');
     } catch (err) {
         console.error("Add Link Error:", err);
@@ -908,27 +925,38 @@ app.post('/admin/addLink', requireLogin, async (req, res) => {
     }
 });
 
-// 网址更新 - 修改为 async 以支持图标下载
-app.post('/admin/updateLink/:id', requireLogin, async (req, res) => {
+// 支持用户上传网址图标 - 修改为支持图标上传
+app.post('/admin/updateLink/:id', upload_icon.single('icon'), async (req, res) => {
     try {
         const idNum = parseInt(req.params.id, 10);
         if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
-        let { title, url, icon, category } = req.body;
+        let { title, url, category } = req.body;
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
-        icon = sanitizeUrl(icon, 500);
         category = sanitizeStr(category, 50);
 
-        if (!isValidUrl(url) || !isValidUrl(icon)) {
+        if (!isValidUrl(url)) {
             return res.send('<script>alert("URL 格式不安全");history.back();</script>');
         }
 
-        let finalIcon = icon || '';
-        try {
-            finalIcon = await processIcon(icon, url);
-        } catch (e) {
-            console.error("Icon process error:", e);
+        // 获取旧图标路径，用于删除
+        const [oldRows] = await pool.query("SELECT icon FROM nav_links WHERE id = ?", [idNum]);
+        const oldIcon = oldRows[0]?.icon || '';
+
+        let finalIcon = oldIcon; // 默认保持旧图标
+        if (req.file) {
+            try {
+                finalIcon = await processIcon(req.file, url);
+                // 删除旧文件
+                if (oldIcon && oldIcon.startsWith('/icons/')) {
+                    const oldPath = path.join('public', oldIcon);
+                    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+                }
+            } catch (e) {
+                console.error("Icon upload error:", e);
+                return res.send('<script>alert("图标上传失败");history.back();</script>');
+            }
         }
 
         await pool.execute("UPDATE nav_links SET title = ?, url = ?, icon = ?, category = ? WHERE id = ?",
@@ -947,10 +975,18 @@ app.post('/admin/deleteLink', requireLogin, async (req, res) => {
         const idNum = parseInt(req.body.id);
         if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
-        const [rows] = await pool.query("SELECT title FROM nav_links WHERE id=?", [idNum]);
-        const title = rows[0] ? rows[0].title : 'Unknown';
+        // 获取图标路径，用于删除文件
+        const [rows] = await pool.query("SELECT title, icon FROM nav_links WHERE id=?", [idNum]);
+        const title = rows[0]?.title || 'Unknown';
+        const icon = rows[0]?.icon || '';
 
         await pool.execute("DELETE FROM nav_links WHERE id = ?", [idNum]);
+
+        // 删除关联文件
+        if (icon && icon.startsWith('/icons/')) {
+            const filepath = path.join('public', icon);
+            if (fs.existsSync(filepath)) fs.unlinkSync(filepath);
+        }
 
         logAction(req, 'DELETE_LINK', `删除网址 ID:${idNum} (${title})`);
         res.redirect('/admin');
@@ -960,7 +996,7 @@ app.post('/admin/deleteLink', requireLogin, async (req, res) => {
     }
 });
 
-// 新增：TXT 批量导入功能
+// 新增：TXT 批量导入功能 - 调整icon处理，假设icon字段为本地路径或忽略
 app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, res) => {
     if (!req.file) return res.send('<script>alert("请选择文件");history.back();</script>');
 
@@ -979,17 +1015,17 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
             const parts = line.split(',');
             if (parts.length < 3) continue;
 
-            const category = sanitizeStr(parts[0] || '默认分类', 50);
+            const category = sanitizeStr(parts[0], 50);
             const title = sanitizeStr(parts[1], 50);
             const url = sanitizeUrl(parts[2], 500);
             const iconRaw = sanitizeUrl(parts[3] || '', 500);
 
-            if (title && url && isValidUrl(url) && isValidUrl(iconRaw)) {
-                let finalIcon = iconRaw;
-                try {
-                    finalIcon = await processIcon(iconRaw, url);
-                } catch (e) { }
+            let finalIcon = '';
+            if (iconRaw && iconRaw.startsWith('/icons/')) {
+                finalIcon = iconRaw; // 仅支持本地路径
+            }
 
+            if (title && url && isValidUrl(url)) {
                 await pool.execute("INSERT INTO nav_links (title, url, category, icon) VALUES (?, ?, ?, ?)",
                     [title, url, category, finalIcon]);
                 count++;
@@ -1007,7 +1043,7 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
     }
 });
 
-// 网址数据导出
+// 网址数据导出 - icon导出为本地路径
 app.post('/admin/export-txt', requireLogin, async (req, res) => {
     try {
         const [rows] = await pool.query("SELECT * FROM nav_links ORDER BY id DESC");
@@ -1016,6 +1052,7 @@ app.post('/admin/export-txt', requireLogin, async (req, res) => {
             content += `${row.category || ''},${row.title || ''},${row.url || ''},${row.icon || ''}\n`;
         });
         const filename = `nav_links_export_${Date.now()}.txt`;
+        logAction(req, 'EXPORT_TXT', `导出网址数据 ${rows.length} 条`);
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.send(content);
@@ -1048,13 +1085,23 @@ app.post('/admin/batch-delete', requireLogin, async (req, res) => {
         }
 
         const placeholders = validIds.map(() => '?').join(',');
-        const [rows] = await pool.query(`SELECT id, title FROM nav_links WHERE id IN (${placeholders})`, validIds);
+        const [rows] = await pool.query(`SELECT id, title, icon FROM nav_links WHERE id IN (${placeholders})`, validIds);
         const titlesMap = {};
-        rows.forEach(r => { titlesMap[r.id] = r.title; });
+        const iconsMap = {};
+        rows.forEach(r => {
+            titlesMap[r.id] = r.title;
+            iconsMap[r.id] = r.icon;
+        });
 
         await pool.execute(`DELETE FROM nav_links WHERE id IN (${placeholders})`, validIds);
 
+        // 删除关联文件
         validIds.forEach(id => {
+            const icon = iconsMap[id];
+            if (icon && icon.startsWith('/icons/')) {
+                const filepath = path.join('public', icon);
+                if (fs.existsSync(filepath)) fs.unlinkSync(filepath);
+            }
             const title = titlesMap[id] || '未找到网站标题';
             logAction(req, 'BATCH_DELETE_LINK', `批量删除网址 ID:${id} (${title})`);
         });
@@ -1066,12 +1113,80 @@ app.post('/admin/batch-delete', requireLogin, async (req, res) => {
     }
 });
 
+// 新增：批量获取在线favicon图标的API - 使用多线程并发处理
+app.post('/api/batch-fetch-icons', requireLogin, async (req, res) => {
+    try {
+        // 立即返回响应，不等待处理
+        res.json({ success: true, message: '后台获取图标中，请稍后刷新查看' });
+
+        // 异步启动处理
+        setImmediate(async () => {
+            const [rows] = await pool.query("SELECT id, url FROM nav_links WHERE icon IS NULL OR icon = ''");
+            const total = rows.length;
+            let successCount = 0;
+
+            // 并发处理函数
+            const processIcon = async (row) => {
+                const favUrl = row.url.startsWith('http') ? row.url : 'http://' + row.url;
+                const m = favUrl.match(/^https?:\/\/[^\/]+/i);
+                if (!m) return;
+
+                const iconUrl = m[0] + '/favicon.ico';
+
+                try {
+                    const response = await fetch(iconUrl, { timeout: 5000 });
+                    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return;
+                    const buffer = await response.arrayBuffer();
+                    if (buffer.byteLength > 102400) return; // 超出100KB直接跳过，防止缓冲区过大
+
+                    // 保存
+                    const ext = 'ico';
+                    const filename = crypto.randomBytes(16).toString('hex') + '.' + ext;
+                    const filepath = path.join('public', 'icons', filename);
+                    await fs.promises.writeFile(filepath, Buffer.from(buffer));
+
+                    // 更新数据库
+                    const iconPath = '/icons/' + filename;
+                    await pool.query("UPDATE nav_links SET icon = ? WHERE id = ?", [iconPath, row.id]);
+                    successCount++;
+                } catch (e) {
+                    // 不中断循环，继续获取
+                    console.error(`Failed to fetch icon for ${row.id}:`, e);
+                }
+            };
+
+            // 并发执行，限制并发数量为5
+            const concurrencyLimit = 1;
+            const promises = rows.map(row => processIcon(row));
+            const chunks = [];
+            for (let i = 0; i < promises.length; i += concurrencyLimit) {
+                chunks.push(promises.slice(i, i + concurrencyLimit));
+            }
+
+            for (const chunk of chunks) {
+                await Promise.allSettled(chunk);
+            }
+
+            logAction(req, 'BATCH_FETCH_ICONS', `批量获取图标: ${successCount}/${total} 个成功`);
+            console.log(`Batch fetch icons completed: ${successCount}/${total}`);
+        });
+    } catch (err) {
+        console.error("Batch Fetch Icons Error:", err);
+        res.json({ success: false, message: '启动失败' });
+    }
+});
+
 app.get('/logout', (req, res) => {
     // if (req.session.user) {
     //     logAction(req, 'LOGOUT', '用户退出登录');
     // }
     req.session.destroy();
     res.redirect('/');
+});
+
+// 新增：404 处理中间件 - 放在所有路由之后
+app.use((req, res) => {
+    res.status(404).render('404');
 });
 
 const PORT = config.server.port;

@@ -27,7 +27,7 @@
             <i id="sidebar-toggle-icon" class="fas fa-chevron-left"></i>
         </div>
         <div class="sidebar-header">
-            <img src="/icons/nilou1.jpg" class="sidebar-logo">
+            <img src="/icons/favicon.ico" class="sidebar-logo">
             <span class="sidebar-title">网站分类</span>
         </div>
         <div class="sidebar-nav">
@@ -101,34 +101,21 @@
                                             <img src="<%= link.icon %>" class="link-icon" alt="icon" loading="lazy"
                                                 decoding="async">
                                             <% } else { %>
-                                                <% <!-- 构造URL获取图标 -->
-                                                    let favUrl = '';
-                                                    if (finalUrl) {
-                                                    const m = String(finalUrl).match(/^https?:\/\/[^\/]+/i);
-                                                    if (m && m[0]) favUrl = m[0] + '/favicon.ico';
-                                                    }
-                                                    %>
-                                                    <% if (favUrl) { %>
-                                                        <img src="<%= favUrl %>" class="link-icon" alt="favicon"
-                                                            loading="lazy" decoding="async">
-                                                        <% } else { %>
-                                                            <!-- 占位符兜底 -->
-                                                            <div class="link-icon-placeholder">
-                                                                <%= link.title.charAt(0).toUpperCase() %>
-                                                            </div>
-                                                            <% } %>
-                                                                <% } %>
-                                                                    <div
-                                                                        style="display: flex; flex-direction: column; overflow: hidden; width: 100%;">
-                                                                        <span class="link-title">
-                                                                            <%= link.title %>
-                                                                        </span>
-                                                                        <div
-                                                                            style="display: flex; margin-top: 4px; font-size: 13px; color: #999;">
-                                                                            <span title="访问热度">访问热度 <%= link.clicks || 0
-                                                                                    %></span>
-                                                                        </div>
-                                                                    </div>
+                                                <!-- 占位符兜底 -->
+                                                <div class="link-icon-placeholder">
+                                                    <%= link.title.charAt(0).toUpperCase() %>
+                                                </div>
+                                                <% } %>
+                                                    <div
+                                                        style="display: flex; flex-direction: column; overflow: hidden; width: 100%;">
+                                                        <span class="link-title">
+                                                            <%= link.title %>
+                                                        </span>
+                                                        <div
+                                                            style="display: flex; margin-top: 4px; font-size: 13px; color: #999;">
+                                                            <span title="访问热度">访问热度 <%= link.clicks || 0 %></span>
+                                                        </div>
+                                                    </div>
                                     </a>
                                     <% }); %>
                             </div>

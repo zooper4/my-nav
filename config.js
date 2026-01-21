@@ -24,5 +24,11 @@ module.exports = {
         limits: {
             fileSize: parseInt(process.env.UPLOAD_MAX_BYTES || String(2 * 1024 * 1024), 10)
         }
+    },
+    upload_icon: {
+        dest: process.env.UPLOAD_ICON_DIR || 'public/icons/',
+        limits: {
+            fileSize: parseInt(process.env.UPLOAD_ICON_MAX_BYTES || String(5 * 1024 * 1024), 10)
+        }
     }
 };

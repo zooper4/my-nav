@@ -116,6 +116,10 @@
                                 onclick="batchDelete()">
                                 <i class="fas fa-trash-alt"></i> 批量删除
                             </button>
+                            <button type="button" class="login-btn" onclick="batchFetchIcons()"
+                                style="width: auto; padding: 10px 15px; background-color: #e100ff;">
+                                <i class="fas fa-download"></i> 批量获取图标
+                            </button>
                             <form action="/admin/export-txt" method="POST" enctype="multipart/form-data"
                                 style="display: inline-block; margin: 0;">
                                 <button type="submit" class="login-btn"
@@ -281,7 +285,7 @@
                         <div class="modal-content">
                             <span class="close" onclick="closeAddLinkModal()">&times;</span>
                             <h3 class="modal-title"><i class="fas fa-plus-circle"></i> 添加网址</h3>
-                            <form action="/admin/addLink" method="POST">
+                            <form action="/admin/addLink" method="POST" enctype="multipart/form-data">
                                 <div class="modal-form-group">
                                     <label>网站标题</label>
                                     <input type="text" name="title" required maxlength="50">
@@ -291,8 +295,8 @@
                                     <input type="text" name="url" required maxlength="500">
                                 </div>
                                 <div class="modal-form-group">
-                                    <label>图标文件路径</label>
-                                    <input type="text" name="icon" maxlength="500">
+                                    <label>上传图标 (可选)</label>
+                                    <input type="file" name="icon" accept="image/*">
                                 </div>
                                 <div class="modal-form-group">
                                     <label>分类</label>
@@ -314,7 +318,7 @@
                         <div class="modal-content">
                             <span class="close" onclick="closeEditLinkModal()">&times;</span>
                             <h3 class="modal-title"><i class="fas fa-pen-square"></i> 编辑网址</h3>
-                            <form id="editLinkForm" method="POST" action="/admin/editLink">
+                            <form id="editLinkForm" method="POST" enctype="multipart/form-data" action="">
                                 <div class="modal-form-group">
                                     <label>网站标题</label>
                                     <input type="text" name="title" id="edit-title" required maxlength="50">
@@ -324,8 +328,10 @@
                                     <input type="text" name="url" id="edit-url" required maxlength="500">
                                 </div>
                                 <div class="modal-form-group">
-                                    <label>图标文件路径</label>
-                                    <input type="text" name="icon" id="edit-icon" maxlength="500">
+                                    <!-- <label>当前图标</label> -->
+                                    <!-- <div id="current-icon-display" style="margin-bottom: 10px;"></div> -->
+                                    <label>上传图标</label>
+                                    <input type="file" name="icon" id="edit-icon" accept="image/*">
                                 </div>
                                 <div class="modal-form-group">
                                     <label>分类</label>
@@ -402,6 +408,7 @@
                                                         data-id="<%= cat.id %>" data-category="<%= cat.category %>"
                                                         data-visibility="<%= cat.visibility %>"
                                                         data-description="<%= cat.description %>"
+                                                        data-sortOrder="<%= cat.sort_order %>"
                                                         onclick="openEditCategoryModal(this)">
                                                         <i class="fas fa-pen"></i>
                                                     </button>
@@ -437,7 +444,8 @@
                                             style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
 
                                         <!-- <div style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                        <input type="number" id="jumpPageInput_req" min="1" max="<%= totalPages %>"
+                                        <input type="number" id="jumpPageInput_req" min="1"
+                                            max="<%= totalPages %>"
                                             style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
                                             placeholder="页码">
                                         <button onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
@@ -648,7 +656,8 @@
                                                     max="<%= totalPages %>"
                                                     style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
                                                     placeholder="页码">
-                                                <button onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
+                                                <button
+                                                    onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
                                                     class="login-btn btn-secondary"
                                                     style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
                                             </div> -->
@@ -1320,6 +1329,25 @@
                     });
             }
 
+            function batchFetchIcons() {
+                fetch('/api/batch-fetch-icons', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    // body: JSON.stringify({ ids })
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        alert(data.message);
+                        if (data.success) location.reload();
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert('操作失败');
+                    });
+            }
+
             // 修改网址弹窗
             function openEditLinkModal(btn) {
                 const modal = document.getElementById("editLinkModal");
@@ -1333,7 +1361,13 @@
 
                 document.getElementById("edit-title").value = title;
                 document.getElementById("edit-url").value = url;
-                document.getElementById("edit-icon").value = icon;
+                // 显示当前图标
+                const iconDisplay = document.getElementById("current-icon-display");
+                // if (icon) {
+                //     iconDisplay.innerHTML = `<img src="${icon}" style="max-width: 50px; max-height: 50px;" alt="当前图标">`;
+                // } else {
+                //     iconDisplay.innerHTML = '<span>无图标</span>';
+                // }
                 // 异步加载下拉框并预选
                 loadCategoriesIntoSelect('edit-category', category);
 
@@ -1356,10 +1390,13 @@
                 const category = btn.dataset.category;
                 const visibility = btn.dataset.visibility;
                 const description = btn.dataset.description;
+                const sortOrder = btn.dataset.sortOrder;
 
                 document.getElementById("edit-category").value = category;
                 document.getElementById("edit-visibility").value = visibility;
                 document.getElementById("edit-description").value = description;
+                document.getElementById("edit-sortOrder").value = sortOrder;
+
                 const form = document.getElementById("editCategoryForm");
                 if (form) form.action = "/admin/updateCategory/" + id;
                 modal.style.display = "flex";
