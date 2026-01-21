@@ -1113,7 +1113,7 @@ app.post('/admin/batch-delete', requireLogin, async (req, res) => {
     }
 });
 
-// 新增：批量获取在线favicon图标的API - 使用多线程并发处理
+// 新增：批量获取在线favicon图标的API - 使用单线程同步处理
 app.post('/api/batch-fetch-icons', requireLogin, async (req, res) => {
     try {
         // 立即返回响应，不等待处理
@@ -1125,7 +1125,7 @@ app.post('/api/batch-fetch-icons', requireLogin, async (req, res) => {
             const total = rows.length;
             let successCount = 0;
 
-            // 并发处理函数
+            // 同步处理函数
             const processIcon = async (row) => {
                 const favUrl = row.url.startsWith('http') ? row.url : 'http://' + row.url;
                 const m = favUrl.match(/^https?:\/\/[^\/]+/i);
@@ -1155,16 +1155,9 @@ app.post('/api/batch-fetch-icons', requireLogin, async (req, res) => {
                 }
             };
 
-            // 并发执行，限制并发数量为5
-            const concurrencyLimit = 1;
-            const promises = rows.map(row => processIcon(row));
-            const chunks = [];
-            for (let i = 0; i < promises.length; i += concurrencyLimit) {
-                chunks.push(promises.slice(i, i + concurrencyLimit));
-            }
-
-            for (const chunk of chunks) {
-                await Promise.allSettled(chunk);
+            // 逐个同步执行
+            for (const row of rows) {
+                await processIcon(row);
             }
 
             logAction(req, 'BATCH_FETCH_ICONS', `批量获取图标: ${successCount}/${total} 个成功`);
