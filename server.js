@@ -10,6 +10,7 @@ const http = require('http');
 const { URL } = require('url');
 const multer = require('multer'); // 引入 multer
 const config = require('./config'); // 新增：集中配置
+
 const app = express();
 // 创建mysql数据库连接池
 const pool = mysql.createPool({
@@ -293,12 +294,12 @@ app.get('/', async (req, res) => {
             clientIp = clientIp.substr(7);
         }
 
-        const [rows] = await pool.query("SELECT a.* FROM nav_links a left join nav_categories b on a.category=b.category where b.visibility=1 ORDER BY b.sort_order ASC, a.id ASC");
+        const [rows] = await pool.query("SELECT a.id,a.title,a.url,a.icon,b.category,a.clicks,a.create_time,a.update_time,b.isRecommend FROM nav_links a left join nav_categories b on a.category=b.id where b.visibility=1 ORDER BY b.sort_order ASC,a.clicks desc, a.id ASC");
         const categories = {};
-        const topLinks = [...rows].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
+        const topLinks = [...rows].filter(row => (row.isRecommend || 0 ) === 1).sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
         if (topLinks.length > 0) {
             categories['常用推荐'] = topLinks;
-        }
+        }        
         rows.forEach(row => {
             if (!categories[row.category]) categories[row.category] = [];
             categories[row.category].push(row);
@@ -917,7 +918,7 @@ app.post('/admin/addLink', upload_icon.single('icon'), async (req, res) => {
         await pool.execute("INSERT INTO nav_links (title, url, icon, category) VALUES (?, ?, ?, ?)",
             [title, url, finalIcon, category]);
 
-        logAction(req, 'ADD_LINK', `添加网址: ${title} (${url}) 分类: ${category}`);
+        logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
         res.redirect('/admin');
     } catch (err) {
         console.error("Add Link Error:", err);
@@ -996,7 +997,7 @@ app.post('/admin/deleteLink', requireLogin, async (req, res) => {
     }
 });
 
-// 新增：TXT 批量导入功能 - 调整icon处理，假设icon字段为本地路径或忽略
+// 新增：TXT 批量导入功能
 app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, res) => {
     if (!req.file) return res.send('<script>alert("请选择文件");history.back();</script>');
 
@@ -1043,7 +1044,7 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
     }
 });
 
-// 网址数据导出 - icon导出为本地路径
+// 网址数据导出
 app.post('/admin/export-txt', requireLogin, async (req, res) => {
     try {
         const [rows] = await pool.query("SELECT * FROM nav_links ORDER BY id DESC");

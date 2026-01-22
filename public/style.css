@@ -165,7 +165,7 @@ body:has(.sidebar.collapsed) .container,
     left: 0;
     bottom: 0;
     width: 220px;
-    background: rgba(44, 63, 95, 0.8);
+    background: rgba(33, 48, 90);
     /* 增加侧边栏右侧边框对比度 */
     border-right: 1px solid #e2e8f0;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
@@ -219,13 +219,14 @@ body:has(.sidebar.collapsed) .container,
     display: flex;
     align-items: center;
     /* 垂直居中 */
-    justify-content: center;
-    /* 水平居中 */
+    justify-content: left;
+    /* 水平靠左 */
     gap: 8px;
-    font-size: 1.2rem;
+    font-size: 1.6rem;
     font-weight: 700;
     color: #ffffff;
     height: 56px;
+    margin-left: 15px;
     margin-top: 16px;
     margin-bottom: 16px;
     /* border-bottom: 2px solid #e2e8f0; */
@@ -275,14 +276,15 @@ body:has(.sidebar.collapsed) .container,
 .sidebar-link {
     display: flex;
     align-items: center;
-    /* 居中显示 */
-    justify-content: center;
+    /* 靠左显示 */
+    justify-content: left;
     gap: 12px;
+    margin-left: 15px;
     padding: 12px;
     color: #ffffff;
     text-decoration: none;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 18px;
     font-weight: 500;
     transition: all 0.2s;
     white-space: nowrap;

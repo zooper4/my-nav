@@ -6,9 +6,9 @@
     <link rel="icon" href="/favicon.ico">
     <!-- 恢复默认 viewport 设置，移除禁止缩放 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的网址导航</title>
+    <title>永春联社网址导航</title>
     <!-- 引入 FontAwesome 图标库 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/all.min.css">
     <link rel="stylesheet" href="/style.css">
     <style>
         /* 强制垂直滚动条始终可见，防止内容高度变化（如搜索过滤）导致滚动条消失/出现引起的页面宽度跳动和背景被重新缩放 */
@@ -27,8 +27,8 @@
             <i id="sidebar-toggle-icon" class="fas fa-chevron-left"></i>
         </div>
         <div class="sidebar-header">
-            <img src="/icons/favicon.ico" class="sidebar-logo">
-            <span class="sidebar-title">网站分类</span>
+            <img src="/icons/fjnx.jpg" class="sidebar-logo">
+            <span class="sidebar-title">网址导航</span>
         </div>
         <div class="sidebar-nav">
             <% for(let category in categories) { %>
@@ -42,7 +42,13 @@
         <div class="sidebar-footer">
             <a href="/request" target="_blank" rel="noopener noreferrer"
                 style="display: inline-flex; align-items: center;gap: 8px; background: var(--primary-color); color: #fff; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
-                <i class="fas fa-plus-circle"></i> 添加网址
+                <i class="fas fa-plus-circle"></i> 补充网址
+            </a>
+        </div>
+        <div class="sidebar-footer">
+            <a href="/admin" target="_blank" rel="noopener noreferrer"
+                style="display: inline-flex; align-items: center;gap: 8px; background: var(--primary-color); color: #fff; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
+                <i class="fas fa-user-cog"></i> 管理后台
             </a>
         </div>
     </div>
