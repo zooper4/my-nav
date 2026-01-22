@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS nav_links (
   title VARCHAR(255) NOT NULL COMMENT '网站标题名称',
   url TEXT NOT NULL COMMENT '网站访问URL',
   icon TEXT DEFAULT NULL COMMENT '网站图标路径或URL（如favicon）',
-  category VARCHAR(100) NOT NULL COMMENT '所属网站分类',
+  category_id BIGINT COMMENT '所属网站分类ID',
   clicks INT DEFAULT 0 COMMENT '访问点击次数',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME DEFAULT CURRENT_TIMESTAMP 
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS nav_requests (
   phone VARCHAR(20) NOT NULL COMMENT '申请人联系电话',
   title VARCHAR(255) NOT NULL COMMENT '申请网站名称',
   url TEXT NOT NULL COMMENT '申请网站URL',
-  category VARCHAR(100) COMMENT '申请的网站分类',
+  category_id BIGINT COMMENT '申请的网站分类ID',
   description TEXT COMMENT '网站描述或备注说明',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
   status VARCHAR(20) DEFAULT 'pending' COMMENT '审核状态（pending/approved/rejected）'
@@ -56,14 +56,15 @@ CREATE TABLE IF NOT EXISTS nav_logs (
 ) ENGINE=InnoDB COMMENT='后台操作日志表';
 
 
-CREATE TABLE IF NOT EXISTS nav_categories (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY NOT NULL COMMENT '分类ID',
-  category VARCHAR(100) NOT NULL COMMENT '分类名称',
-  visibility BOOLEAN DEFAULT TRUE COMMENT '是否可见（true显示，false隐藏）',
-  description TEXT COMMENT '分类描述',
-  sort_order INT DEFAULT 0 COMMENT '分类排序顺序，数值越小越靠前',
-  create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  update_time DATETIME DEFAULT CURRENT_TIMESTAMP 
-    ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+CREATE TABLE nav_categories (
+  id bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
+  category varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
+  visibility tinyint(1) DEFAULT 1 COMMENT '是否可见（true显示，false隐藏）',
+  description text COLLATE utf8mb4_unicode_ci COMMENT '分类描述',
+  create_time datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  sort_order int DEFAULT 0 COMMENT '分类排序顺序，数值越小越靠前',
+  isRecommend int NOT NULL DEFAULT 1 COMMENT '是否常用推荐(0否,1是)',
+  PRIMARY KEY (id),
   UNIQUE KEY uk_category (category)
-) ENGINE=InnoDB COMMENT='网站分类表';
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='网站分类表';

@@ -242,7 +242,7 @@ body:has(.sidebar.collapsed) .container,
     margin-top: auto;
     align-items: center;
     justify-content: center;
-    padding: 12px 16px;
+    padding: 0px 16px 24px 0px;
     font-size: 1rem;
     font-weight: 700;
     color: #ffffff;

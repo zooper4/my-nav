@@ -294,12 +294,12 @@ app.get('/', async (req, res) => {
             clientIp = clientIp.substr(7);
         }
 
-        const [rows] = await pool.query("SELECT a.id,a.title,a.url,a.icon,b.category,a.clicks,a.create_time,a.update_time,b.isRecommend FROM nav_links a left join nav_categories b on a.category=b.id where b.visibility=1 ORDER BY b.sort_order ASC,a.clicks desc, a.id ASC");
+        const [rows] = await pool.query("SELECT a.id,a.title,a.url,a.icon,b.category,a.clicks,a.create_time,a.update_time,b.isRecommend FROM nav_links a left join nav_categories b on a.category_id=b.id where b.visibility=1 ORDER BY b.sort_order ASC,a.clicks desc, a.id ASC");
         const categories = {};
-        const topLinks = [...rows].filter(row => (row.isRecommend || 0 ) === 1).sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
+        const topLinks = [...rows].filter(row => (row.isRecommend || 0) === 1).sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 15);
         if (topLinks.length > 0) {
             categories['常用推荐'] = topLinks;
-        }        
+        }
         rows.forEach(row => {
             if (!categories[row.category]) categories[row.category] = [];
             categories[row.category].push(row);
@@ -319,12 +319,12 @@ app.get('/request', (req, res) => {
 app.post('/request', async (req, res) => {
     try {
         // 安全处理：清洗输入
-        let { applicant, phone, title, url, category, description } = req.body;
+        let { applicant, phone, title, url, category_id, description } = req.body;
         applicant = sanitizeStr(applicant, 50);
         phone = sanitizeStr(phone, 20);
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
-        category = sanitizeStr(category, 50);
+        category_id = parseInt(category_id, 10) || null;
         description = sanitizeStr(description, 500);
 
         // if (!title || !url) return res.send('<script>alert("请填写必要信息");history.back();</script>');
@@ -334,8 +334,8 @@ app.post('/request', async (req, res) => {
             return res.send('<script>alert("提交的 URL 包含不安全内容");history.back();</script>');
         }
 
-        await pool.execute("INSERT INTO nav_requests (applicant, phone, title, url, category, description) VALUES (?, ?, ?, ?, ?, ?)",
-            [applicant, phone, title, url, category, description]);
+        await pool.execute("INSERT INTO nav_requests (applicant, phone, title, url, category_id, description) VALUES (?, ?, ?, ?, ?, ?)",
+            [applicant, phone, title, url, category_id, description]);
 
         res.send("<script>alert('您的申请已提交，等待管理员审核。'); window.location.href='/';</script>");
     } catch (err) {
@@ -503,16 +503,16 @@ app.get('/admin', requireLogin, async (req, res) => {
         let whereClause = '';
         let params = [];
         if (search) {
-            whereClause = " WHERE title LIKE ? OR category LIKE ? OR url LIKE ?";
+            whereClause = " WHERE a.title LIKE ? OR c.category LIKE ? OR a.url LIKE ?";
             params = [`%${search}%`, `%${search}%`, `%${search}%`];
         }
 
-        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links ${whereClause}`, params);
+        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links a left join nav_categories c on a.category_id=c.id ${whereClause}`, params);
         const totalCount = countRows.length ? countRows[0].count : 0; // countRows might be different structure in some drivers but usually [0].count
 
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        const [links] = await pool.query(`SELECT * FROM nav_links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+        const [links] = await pool.query(`SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a left join nav_categories c on a.category_id = c.id ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]); // 修改：添加c.id as category_id
 
         const queryParams = new URLSearchParams();
         if (search) queryParams.set('search', search);
@@ -552,15 +552,15 @@ app.get('/admin/links', requireLogin, async (req, res) => {
         let whereClause = '';
         let params = [];
         if (search) {
-            whereClause = " WHERE title LIKE ? OR category LIKE ?";
-            params = [`%${search}%`, `%${search}%`];
+            whereClause = " WHERE a.title LIKE ? OR c.category LIKE ? OR a.url LIKE ?";
+            params = [`%${search}%`, `%${search}%`, `%${search}%`];
         }
 
-        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links ${whereClause}`, params);
+        const [countRows] = await pool.query(`SELECT count(*) as count FROM nav_links a left join nav_categories c on a.category_id = c.id ${whereClause}`, params);
         const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        const [links] = await pool.query(`SELECT * FROM nav_links ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+        const [links] = await pool.query(`SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a left join nav_categories c on a.category_id = c.id ${whereClause} ${orderSql} LIMIT ? OFFSET ?`, [...params, limit, offset]);
 
         res.json({ success: true, links: links || [], currentPage: page, totalPages, sort, search });
     } catch (err) {
@@ -580,7 +580,7 @@ app.get('/admin/requests', requireLogin, async (req, res) => {
         const totalCount = countRows[0] ? countRows[0].count : 0;
         const totalPages = Math.ceil(totalCount / limit) || 1;
 
-        const [rows] = await pool.query("SELECT * FROM nav_requests ORDER BY create_time DESC LIMIT ? OFFSET ?", [limit, offset]);
+        const [rows] = await pool.query("SELECT a.id, a.applicant, a.phone, a.title, a.url, c.category, a.description, a.create_time, a.status FROM nav_requests a left join nav_categories c ON a.category_id = c.id ORDER BY create_time DESC LIMIT ? OFFSET ?", [limit, offset]); // 修改：join条件改为a.category_id = c.id
 
         res.render('admin', {
             requests: rows || [],
@@ -622,15 +622,16 @@ app.get('/admin/category', requireLogin, async (req, res) => {
 // 新增网址分类
 app.post('/admin/category/add', requireLogin, async (req, res) => {
     try {
-        let { category, visibility, description } = req.body;
+        let { category, visibility, description, isRecommend } = req.body;
         category = sanitizeStr(category, 50);
         visibility = sanitizeStr(visibility, 20);
         description = sanitizeStr(description, 500);
         let sortOrder = parseInt(req.body.sortOrder, 10) || 0;
+        const isRec = parseInt(isRecommend, 10) === 1 ? 1 : 0;
         if (category) {
-            await pool.execute("INSERT INTO nav_categories (category, visibility, description, sort_order) VALUES (?, ?, ?, ?)",
-                [category, visibility, description, sortOrder]);
-            logAction(req, 'ADD_CATEGORY', `添加分类: ${category}`);
+            await pool.execute("INSERT INTO nav_categories (category, visibility, description, sort_order, isRecommend) VALUES (?, ?, ?, ?, ?)",
+                [category, visibility, description, sortOrder, isRec]);
+            logAction(req, 'ADD_CATEGORY', `添加分类: ${category}, 推荐: ${isRec}`);
             res.redirect('/admin/category');
         } else {
             res.redirect('/admin/category');
@@ -646,11 +647,12 @@ app.post('/admin/category/add', requireLogin, async (req, res) => {
 app.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
     try {
         const id = parseInt(req.params.id);
-        let { category, visibility, description, sortOrder } = req.body;
+        let { category, visibility, description, sortOrder, isRecommend } = req.body;
         category = sanitizeStr(category, 50);
         visibility = sanitizeStr(visibility, 20);
         description = sanitizeStr(description, 500);
         sortOrder = parseInt(sortOrder, 10) || 0;
+        const isRec = parseInt(isRecommend, 10) === 1 ? 1 : 0;
 
         if (id && category) {
             const [rows] = await pool.query("SELECT category FROM nav_categories WHERE id = ?", [id]);
@@ -659,9 +661,9 @@ app.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
             }
             const oldCategoryName = rows[0].category;
 
-            await pool.execute("UPDATE nav_categories SET category = ?, visibility = ?, description = ?, sort_order = ? WHERE id = ?",
-                [category, visibility, description, sortOrder, id]);
-            logAction(req, 'UPDATE_CATEGORY', `更新分类: ${oldCategoryName} -> ${category}`);
+            await pool.execute("UPDATE nav_categories SET category = ?, visibility = ?, description = ?, sort_order = ?, isRecommend = ? WHERE id = ?",
+                [category, visibility, description, sortOrder, isRec, id]);
+            logAction(req, 'UPDATE_CATEGORY', `更新分类: ${oldCategoryName} -> ${category}, 推荐: ${isRec}`);
             res.redirect('/admin/category');
         }
     } catch (err) {
@@ -679,11 +681,11 @@ app.post('/admin/category/delete', requireLogin, requireSuperAdmin, async (req, 
             if (rows.length === 0 || !rows[0]) {
                 return res.send('<script>alert("分类不存在或已被删除！"); window.location.href="/admin/category";</script>');
             }
-            const [linkRows] = await pool.query("SELECT id FROM nav_links WHERE category = ?", [rows[0].category]);
+            const categoryName = rows[0].category;
+            const [linkRows] = await pool.query("SELECT id FROM nav_links WHERE category_id = ?", [id]);
             if (linkRows.length > 0) {
                 return res.send('<script>alert("该分类下存在网址，无法删除！"); window.location.href="/admin/category";</script>');
             }
-            const categoryName = rows[0].category;
 
             await pool.execute("DELETE FROM nav_categories WHERE id = ?", [id]);
             logAction(req, 'DELETE_CATEGORY', `删除分类: ${categoryName}`);
@@ -870,8 +872,8 @@ app.post('/admin/requests/handle', requireLogin, async (req, res) => {
             if (rows.length === 0 || !rows[0]) return res.redirect('/admin/requests');
             const row = rows[0];
 
-            await pool.execute("INSERT INTO nav_links (title, url, category) VALUES (?, ?, ?)",
-                [row.title, row.url, row.category || '未分类']);
+            await pool.execute("INSERT INTO nav_links (title, url, category_id) VALUES (?, ?, ?)",
+                [row.title, row.url, row.category_id]); // 修改：使用row.category_id
 
             await pool.execute("UPDATE nav_requests SET status = 'approved' WHERE id = ?", [reqId]);
             logAction(req, 'APPROVE_REQUEST', `通过收录申请: ${row.title} (${row.url})`);
@@ -896,10 +898,10 @@ app.post('/admin/requests/handle', requireLogin, async (req, res) => {
 // 网址新增 - 修改为支持图标上传
 app.post('/admin/addLink', upload_icon.single('icon'), async (req, res) => {
     try {
-        let { title, url, category } = req.body;
+        let { title, url, category_id } = req.body;
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
-        category = sanitizeStr(category, 50);
+        category_id = parseInt(category_id, 10); // 修改：解析为整数
 
         if (!isValidUrl(url)) {
             return res.send('<script>alert("URL 格式不安全");history.back();</script>');
@@ -915,8 +917,8 @@ app.post('/admin/addLink', upload_icon.single('icon'), async (req, res) => {
             }
         }
 
-        await pool.execute("INSERT INTO nav_links (title, url, icon, category) VALUES (?, ?, ?, ?)",
-            [title, url, finalIcon, category]);
+        await pool.execute("INSERT INTO nav_links (title, url, icon, category_id) VALUES (?, ?, ?, ?)",
+            [title, url, finalIcon, category_id || null]);
 
         logAction(req, 'ADD_LINK', `添加网址: ${title} (${url})`);
         res.redirect('/admin');
@@ -932,10 +934,10 @@ app.post('/admin/updateLink/:id', upload_icon.single('icon'), async (req, res) =
         const idNum = parseInt(req.params.id, 10);
         if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
 
-        let { title, url, category } = req.body;
+        let { title, url, category_id } = req.body;
         title = sanitizeStr(title, 50);
         url = sanitizeUrl(url, 500);
-        category = sanitizeStr(category, 50);
+        category_id = parseInt(category_id, 10); // 修改：解析为整数
 
         if (!isValidUrl(url)) {
             return res.send('<script>alert("URL 格式不安全");history.back();</script>');
@@ -960,8 +962,8 @@ app.post('/admin/updateLink/:id', upload_icon.single('icon'), async (req, res) =
             }
         }
 
-        await pool.execute("UPDATE nav_links SET title = ?, url = ?, icon = ?, category = ? WHERE id = ?",
-            [title, url, finalIcon, category, idNum]);
+        await pool.execute("UPDATE nav_links SET title = ?, url = ?, icon = ?, category_id = ? WHERE id = ?",
+            [title, url, finalIcon, category_id || null, idNum]);
 
         logAction(req, 'UPDATE_LINK', `更新网址 ID:${idNum}: ${title}`);
         res.redirect('/admin');
@@ -1016,19 +1018,19 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
             const parts = line.split(',');
             if (parts.length < 3) continue;
 
-            const category = sanitizeStr(parts[0], 50);
+            const category_id = parseInt(parts[0], 10) || null;
             const title = sanitizeStr(parts[1], 50);
             const url = sanitizeUrl(parts[2], 500);
-            const iconRaw = sanitizeUrl(parts[3] || '', 500);
+            // const iconRaw = sanitizeUrl(parts[3] || '', 500);
 
-            let finalIcon = '';
-            if (iconRaw && iconRaw.startsWith('/icons/')) {
-                finalIcon = iconRaw; // 仅支持本地路径
-            }
+            // let finalIcon = '';
+            // if (iconRaw && iconRaw.startsWith('/icons/')) {
+            //     finalIcon = iconRaw; // 仅支持本地路径
+            // }
 
             if (title && url && isValidUrl(url)) {
-                await pool.execute("INSERT INTO nav_links (title, url, category, icon) VALUES (?, ?, ?, ?)",
-                    [title, url, category, finalIcon]);
+                await pool.execute("INSERT INTO nav_links (title, url, category_id) VALUES (?, ?, ?)",
+                    [title, url, category_id]);
                 count++;
             }
         }
@@ -1047,7 +1049,7 @@ app.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, r
 // 网址数据导出
 app.post('/admin/export-txt', requireLogin, async (req, res) => {
     try {
-        const [rows] = await pool.query("SELECT * FROM nav_links ORDER BY id DESC");
+        const [rows] = await pool.query("SELECT c.category, a.title, a.url, a.icon FROM nav_links a left join nav_categories c ON a.category_id = c.id ORDER BY a.id DESC");
         let content = '';
         rows.forEach(row => {
             content += `${row.category || ''},${row.title || ''},${row.url || ''},${row.icon || ''}\n`;

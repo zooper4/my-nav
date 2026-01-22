@@ -45,7 +45,7 @@
 
             <div>
                 <label>建议分类</label>
-                <select name="category" required
+                <select name="category_id" required
                     style="width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; font-size: 14px; outline: none; background: #f8fafc; color: var(--text-main);">
                     <option value="">请选择分类</option>
                 </select>
@@ -69,7 +69,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
-            const select = document.querySelector('select[name="category"]');
+            const select = document.querySelector('select[name="category_id"]');
             if (select) {
                 try {
                     const res = await fetch('/api/categories');
@@ -77,7 +77,7 @@
                     if (data.success) {
                         data.categories.forEach(cat => {
                             const option = document.createElement('option');
-                            option.value = cat.category;
+                            option.value = cat.id;
                             option.textContent = cat.category;
                             select.appendChild(option);
                         });
