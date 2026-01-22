@@ -572,7 +572,7 @@ body:has(.sidebar.collapsed) .container,
 }
 
 .link-title {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     overflow: hidden;
     white-space: nowrap;
