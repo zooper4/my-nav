@@ -9,7 +9,7 @@ const https = require('https');
 const http = require('http');
 const { URL } = require('url');
 const multer = require('multer'); // 引入 multer
-const config = require('./config'); // 新增：集中配置
+const config = require('./configManager'); // 引入抽象后的核心配置管理器
 
 const app = express();
 // 创建mysql数据库连接池
@@ -51,7 +51,12 @@ app.use(bodyParser.json()); // 新增：解析 JSON 请求体，用于批量删�
 app.use(session({
     secret: config.server.sessionSecret,
     resave: false,
-    saveUninitialized: true
+    saveUninitialized: false, // 安全优化：禁止为未登录游客创建空会话引发内存泄漏
+    cookie: {
+        httpOnly: true,       // 安全优化：禁止前端 JS 窃取 Session ID
+        sameSite: 'lax',      // 安全优化：防止大部分 CSRF 跨站请求伪造 (允许正常跳转)
+        maxAge: 24 * 60 * 60 * 1000 // 限定最大绝对存活期 (24小时)
+    }
 }));
 
 // 辅助函数：生成 SHA256
@@ -255,7 +260,7 @@ function logAction(req, action, details) {
 const requireLogin = (req, res, next) => {
     if (req.session.user) {
         const now = Date.now();
-        const timeout = 5 * 60 * 1000; // 30 minutes
+        const timeout = 30 * 60 * 1000; // 安全优化：修复为 30 minutes 匹配超管逻辑
         if (req.session.lastActivity && (now - req.session.lastActivity > timeout)) {
             req.session.destroy();
             return res.redirect('/login');
@@ -980,7 +985,7 @@ app.post('/admin/deleteLink', requireLogin, async (req, res) => {
 
         // 获取图标路径，用于删除文件
         const [rows] = await pool.query("SELECT title, icon FROM nav_links WHERE id=?", [idNum]);
-        const title = rows[0]?.title || 'Unknown';
+        const title = rows[0]?.title || 'Unknown ID:' + idNum;
         const icon = rows[0]?.icon || '';
 
         await pool.execute("DELETE FROM nav_links WHERE id = ?", [idNum]);
