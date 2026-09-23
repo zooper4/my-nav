@@ -16,19 +16,26 @@ router.get('/api/categories', async (req, res) => {
     }
 });
 
-// Start icon fetch task
+// Start or resume icon fetch task
 router.post('/api/batch-fetch-icons', requireLogin, async (req, res) => {
     try {
         const user = req.session.user;
-        const task = taskManager.createTask('批量获取图标', user.id, user.username);
 
-        // Check if there's already a running task
-        const existingTasks = taskManager.getTasks(user.id, 5);
+        // Check if there's already a running task for this user
+        const existingTasks = taskManager.getTasks(user.id, 10);
         const running = existingTasks.find(t => t.status === taskManager.Status.RUNNING);
         if (running) {
-            taskManager.addLog(task.id, '存在运行中的任务，已取消旧任务', 'warn');
-            taskManager.cancelTask(running.id);
+            console.log(`[API] 恢复已有任务: ${running.id}`);
+            return res.json({ success: true, taskId: running.id, message: '继续已有任务' });
         }
+
+        // Check for recently completed/cancelled task (within 5 minutes) and allow re-run
+        const recent = existingTasks.find(t => {
+            const diff = Date.now() - new Date(t.updatedAt).getTime();
+            return diff < 5 * 60 * 1000 && ['done', 'cancelled', 'failed'].includes(t.status);
+        });
+
+        const task = taskManager.createTask('批量获取图标', user.id, user.username);
 
         // Start task in background
         setImmediate(() => {

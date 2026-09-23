@@ -1634,14 +1634,23 @@
             let currentTaskId = null;
 
             function batchFetchIcons() {
-                // Show modal
                 const modal = document.getElementById('iconFetchModal');
-                if (!modal) return;
+                if (!modal) {
+                    console.error('[BatchFetchIcons] iconFetchModal 不存在');
+                    Toast.error('弹窗组件加载失败');
+                    return;
+                }
                 modal.style.display = 'flex';
-                document.getElementById('iconFetchWaiting').style.display = 'block';
-                document.getElementById('iconFetchProgress').style.display = 'none';
-                document.getElementById('iconFetchLogs').innerHTML = '';
-                document.getElementById('iconFetchBar').style.width = '0%';
+
+                const waiting = document.getElementById('iconFetchWaiting');
+                const progress = document.getElementById('iconFetchProgress');
+                const logsEl = document.getElementById('iconFetchLogs');
+                const bar = document.getElementById('iconFetchBar');
+
+                if (waiting) waiting.style.display = 'block';
+                if (progress) progress.style.display = 'none';
+                if (logsEl) logsEl.innerHTML = '';
+                if (bar) bar.style.width = '0%';
 
                 fetch('/api/batch-fetch-icons', {
                     method: 'POST',
@@ -1651,14 +1660,24 @@
                 .then(data => {
                     if (data.success && data.taskId) {
                         currentTaskId = data.taskId;
-                        pollTaskProgress(currentTaskId);
+
+                        // If resuming running task, show current state immediately
+                        fetch('/api/task/' + currentTaskId)
+                            .then(r => r.json())
+                            .then(taskData => {
+                                if (taskData.success && taskData.task && taskData.task.status === 'running') {
+                                    updateTaskUI(taskData.task);
+                                }
+                                pollTaskProgress(currentTaskId);
+                            })
+                            .catch(() => pollTaskProgress(currentTaskId));
                     } else {
                         Toast.error(data.message || '启动失败');
                         closeIconFetchModal();
                     }
                 })
                 .catch(err => {
-                    console.error(err);
+                    console.error('[BatchFetchIcons] 请求失败:', err);
                     Toast.error('请求失败');
                     closeIconFetchModal();
                 });
