@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dim">
 
 <head>
     <meta charset="UTF-8">
@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>后台管理系统</title>
     <link rel="stylesheet" href="/all.min.css">
+    <link rel="stylesheet" href="/daisyui.css">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/js/admin-common.css">
     <style>
@@ -262,32 +263,25 @@
                                 <input type="file" id="importBookmarkFile" name="file" accept=".html,.htm" style="display: none;"
                                     onchange="this.form.submit()">
                             </form>
-                            <button type="button" class="login-btn" id="batchDeleteBtn"
-                                style="width: auto; background-color: var(--danger-color); padding: 10px 15px;"
-                                onclick="batchDelete()">
+                            <button type="button" class="btn btn-error btn-sm gap-1" id="batchDeleteBtn" onclick="batchDelete()">
                                 <i class="fas fa-trash-alt"></i> 批量删除
                             </button>
-                            <button type="button" class="login-btn"
-                                style="width: auto; background-color: var(--warning-color); padding: 10px 15px;"
-                                onclick="openBatchCategoryModal()" title="批量修改分类">
+                            <button type="button" class="btn btn-warning btn-sm gap-1" onclick="openBatchCategoryModal()" title="批量修改分类">
                                 <i class="fas fa-exchange-alt"></i> 批量改分类
                             </button>
-                            <button type="button" class="login-btn" onclick="batchFetchIcons()"
-                                style="width: auto; padding: 10px 15px; background-color: #e100ff;">
+                            <button type="button" class="btn btn-accent btn-sm gap-1" onclick="batchFetchIcons()">
                                 <i class="fas fa-download"></i> 批量获取图标
                             </button>
-                            <form action="/admin/export" method="POST" style="display: inline-block; margin: 0; position: relative;">
-                                <button type="button" class="login-btn" id="exportBtn"
-                                    style="width: auto; padding: 10px 15px; background-color: var(--primary-color);"
-                                    onclick="document.getElementById('exportDropdown').style.display = document.getElementById('exportDropdown').style.display === 'none' ? 'block' : 'none';">
-                                    <i class="fas fa-file-export"></i> 导出网址 <i class="fas fa-caret-down"></i>
+                            <div class="dropdown dropdown-end">
+                                <button tabindex="0" role="button" class="btn btn-primary btn-sm gap-1">
+                                    <i class="fas fa-file-export"></i> 导出网址
                                 </button>
-                                <div id="exportDropdown" style="position: absolute; top: 100%; left: 0; margin-top: 4px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 100; min-width: 150px; display: none;">
-                                    <button type="submit" name="format" value="csv" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-csv"></i> 导出为 CSV</button>
-                                    <button type="submit" name="format" value="json" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-code"></i> 导出为 JSON</button>
-                                    <button type="submit" name="format" value="txt" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-alt"></i> 导出为 TXT</button>
-                                </div>
-                            </form>
+                                <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow-lg bg-base-100 rounded-box w-40">
+                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="csv"><i class="fas fa-file-csv"></i> 导出为 CSV</button></form></li>
+                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="json"><i class="fas fa-file-code"></i> 导出为 JSON</button></form></li>
+                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="txt"><i class="fas fa-file-alt"></i> 导出为 TXT</button></form></li>
+                                </ul>
+                            </div>
                         </div>
 
                         <!-- 新增：右侧搜索栏 -->
@@ -443,143 +437,167 @@
 
                     <!-- Add Modal -->
                     <div id="addLinkModal" class="modal">
-                        <div class="modal-content">
-                            <span class="close" onclick="closeAddLinkModal()">&times;</span>
-                            <h3 class="modal-title"><i class="fas fa-plus-circle"></i> 添加网址</h3>
+                        <div class="modal-box">
+                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-plus-circle"></i> 添加网址</h3>
                             <form action="/admin/addLink" method="POST" enctype="multipart/form-data">
-                                <div class="modal-form-group">
-                                    <label>网站标题</label>
-                                    <input type="text" name="title" required maxlength="50">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">网站标题</span></label>
+                                    <input type="text" name="title" required maxlength="50" class="input input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <label>URL</label>
-                                    <input type="text" name="url" required maxlength="500">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">URL</span></label>
+                                    <input type="text" name="url" required maxlength="500" class="input input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <label>上传图标 (可选)</label>
-                                    <input type="file" name="icon" accept="image/*">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">上传图标 (可选)</span></label>
+                                    <input type="file" name="icon" accept="image/*" class="file-input file-input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <label>分类</label>
-                                    <select name="category_id" id="add-category-select" required class="login-input">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">分类</span></label>
+                                    <select name="category_id" id="add-category-select" required class="select select-bordered w-full">
                                         <option value="">加载中...</option>
                                     </select>
                                 </div>
-                                <div style="text-align: right; margin-top: 30px;">
-                                    <button type="button" class="login-btn btn-secondary"
-                                        style="width:auto; margin-right:10px;" onclick="closeAddLinkModal()">取消</button>
-                                    <button type="submit" class="login-btn" style="width:auto;">确认添加</button>
+                                <div class="modal-action mt-6">
+                                    <button type="button" class="btn btn-ghost" onclick="closeAddLinkModal()">取消</button>
+                                    <button type="submit" class="btn btn-primary">确认添加</button>
                                 </div>
                             </form>
                         </div>
+                        <form method="dialog" class="modal-backdrop">
+                            <button onclick="closeAddLinkModal()">close</button>
+                        </form>
                     </div>
 
                     <!-- Edit Modal -->
                     <div id="editLinkModal" class="modal">
-                        <div class="modal-content">
-                            <span class="close" onclick="closeEditLinkModal()">&times;</span>
-                            <h3 class="modal-title"><i class="fas fa-pen-square"></i> 编辑网址</h3>
+                        <div class="modal-box">
+                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-pen-square"></i> 编辑网址</h3>
                             <form id="editLinkForm" method="POST" enctype="multipart/form-data" action="">
-                                <div class="modal-form-group">
-                                    <label>网站标题</label>
-                                    <input type="text" name="title" id="edit-title" required maxlength="50">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">网站标题</span></label>
+                                    <input type="text" name="title" id="edit-title" required maxlength="50" class="input input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <label>URL</label>
-                                    <input type="text" name="url" id="edit-url" required maxlength="500">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">URL</span></label>
+                                    <input type="text" name="url" id="edit-url" required maxlength="500" class="input input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <!-- <label>当前图标</label> -->
-                                    <!-- <div id="current-icon-display" style="margin-bottom: 10px;"></div> -->
-                                    <label>上传图标</label>
-                                    <input type="file" name="icon" id="edit-icon" accept="image/*">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">上传图标</span></label>
+                                    <input type="file" name="icon" id="edit-icon" accept="image/*" class="file-input file-input-bordered w-full">
                                 </div>
-                                <div class="modal-form-group">
-                                    <label>分类</label>
-                                    <select name="category_id" id="edit-category" required class="login-input">
+                                <div class="form-control w-full mt-4">
+                                    <label class="label"><span class="label-text font-medium">分类</span></label>
+                                    <select name="category_id" id="edit-category" required class="select select-bordered w-full">
                                         <option value="">加载中...</option>
                                     </select>
                                 </div>
-                                <div style="text-align: right; margin-top: 30px;">
-                                    <button type="button" class="login-btn btn-secondary"
-                                        style="width:auto; margin-right:10px;"
-                                        onclick="closeEditLinkModal()">取消</button>
-                                    <button type="submit" class="login-btn" style="width:auto;">保存修改</button>
+                                <div class="modal-action mt-6">
+                                    <button type="button" class="btn btn-ghost" onclick="closeEditLinkModal()">取消</button>
+                                    <button type="submit" class="btn btn-primary">保存修改</button>
                                 </div>
                             </form>
                         </div>
+                        <form method="dialog" class="modal-backdrop">
+                            <button onclick="closeEditLinkModal()">close</button>
+                        </form>
                     </div>
 
                     <!-- Icon Fetch Progress Modal -->
                     <div id="iconFetchModal" class="modal">
-                        <div class="modal-content" style="max-width: 650px;">
-                            <span class="close" onclick="closeIconFetchModal()">&times;</span>
-                            <h3 class="modal-title"><i class="fas fa-download"></i> 批量获取图标</h3>
+                        <div class="modal-box max-w-2xl">
+                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-download"></i> 批量获取图标</h3>
 
                             <!-- Progress Section -->
-                            <div id="iconFetchProgress" style="margin: 20px 0; display: none;">
-                                <div style="margin-bottom: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <span id="iconFetchStatus" style="font-size: 14px; font-weight: 600;">处理中...</span>
-                                        <span id="iconFetchPercent" style="font-size: 14px; color: var(--text-muted);">0%</span>
+                            <div id="iconFetchProgress" class="mt-4 hidden">
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center mb-1.5">
+                                        <span id="iconFetchStatus" class="text-sm font-semibold">处理中...</span>
+                                        <span id="iconFetchPercent" class="text-sm text-base-content/60">0%</span>
                                     </div>
-                                    <div style="height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden;">
-                                        <div id="iconFetchBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary-color), #a855f7); border-radius: 4px; transition: width 0.3s ease;"></div>
-                                    </div>
+                                    <progress id="iconFetchBar" class="progress progress-primary w-full" value="0" max="100"></progress>
                                 </div>
 
                                 <!-- Stats -->
-                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;">
-                                    <div style="text-align: center; padding: 8px; background: var(--bg-input); border-radius: 6px;">
-                                        <div id="iconFetchTotal" style="font-size: 20px; font-weight: 700;">0</div>
-                                        <div style="font-size: 11px; color: var(--text-muted);">总计</div>
+                                <div class="grid grid-cols-4 gap-2.5 mb-4">
+                                    <div class="text-center p-2 bg-base-200 rounded-lg">
+                                        <div id="iconFetchTotal" class="text-xl font-bold">0</div>
+                                        <div class="text-xs text-base-content/60">总计</div>
                                     </div>
-                                    <div style="text-align: center; padding: 8px; background: rgba(34,197,94,0.1); border-radius: 6px;">
-                                        <div id="iconFetchSuccess" style="font-size: 20px; font-weight: 700; color: #22c55e;">0</div>
-                                        <div style="font-size: 11px; color: var(--text-muted);">成功</div>
+                                    <div class="text-center p-2 bg-success/10 rounded-lg">
+                                        <div id="iconFetchSuccess" class="text-xl font-bold text-success">0</div>
+                                        <div class="text-xs text-base-content/60">成功</div>
                                     </div>
-                                    <div style="text-align: center; padding: 8px; background: rgba(239,68,68,0.1); border-radius: 6px;">
-                                        <div id="iconFetchFailed" style="font-size: 20px; font-weight: 700; color: #ef4444;">0</div>
-                                        <div style="font-size: 11px; color: var(--text-muted);">失败</div>
+                                    <div class="text-center p-2 bg-error/10 rounded-lg">
+                                        <div id="iconFetchFailed" class="text-xl font-bold text-error">0</div>
+                                        <div class="text-xs text-base-content/60">失败</div>
                                     </div>
-                                    <div style="text-align: center; padding: 8px; background: rgba(245,158,11,0.1); border-radius: 6px;">
-                                        <div id="iconFetchSkipped" style="font-size: 20px; font-weight: 700; color: #f59e0b;">0</div>
-                                        <div style="font-size: 11px; color: var(--text-muted);">跳过</div>
+                                    <div class="text-center p-2 bg-warning/10 rounded-lg">
+                                        <div id="iconFetchSkipped" class="text-xl font-bold text-warning">0</div>
+                                        <div class="text-xs text-base-content/60">跳过</div>
                                     </div>
                                 </div>
 
                                 <!-- Logs -->
-                                <div style="margin-bottom: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <span style="font-size: 13px; font-weight: 600;">运行日志</span>
-                                        <span id="iconFetchLogCount" style="font-size: 11px; color: var(--text-muted);">0 条</span>
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center mb-1.5">
+                                        <span class="text-sm font-semibold">运行日志</span>
+                                        <span id="iconFetchLogCount" class="text-xs text-base-content/60">0 条</span>
                                     </div>
-                                    <div id="iconFetchLogs" style="max-height: 200px; overflow-y: auto; background: var(--bg-input); border-radius: 6px; padding: 8px; font-family: monospace; font-size: 12px; line-height: 1.6;">
+                                    <div id="iconFetchLogs" class="max-h-52 overflow-y-auto bg-base-200 rounded-lg p-2 font-mono text-xs leading-relaxed">
                                     </div>
                                 </div>
 
                                 <!-- Actions -->
-                                <div id="iconFetchActions" style="display: flex; gap: 10px; justify-content: flex-end;">
-                                    <button type="button" id="iconFetchCancelBtn" class="login-btn" style="width: auto; padding: 8px 16px; background: var(--danger-color);" onclick="cancelIconFetch()">
+                                <div id="iconFetchActions" class="flex gap-2.5 justify-end">
+                                    <button type="button" id="iconFetchCancelBtn" class="btn btn-error btn-sm" onclick="cancelIconFetch()">
                                         <i class="fas fa-stop"></i> 取消
                                     </button>
-                                    <button type="button" id="iconFetchCloseBtn" class="login-btn btn-secondary" style="width: auto; padding: 8px 16px; display: none;" onclick="closeIconFetchModal()">
+                                    <button type="button" id="iconFetchCloseBtn" class="btn btn-ghost btn-sm hidden" onclick="closeIconFetchModal()">
                                         <i class="fas fa-check"></i> 关闭
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Waiting -->
-                            <div id="iconFetchWaiting" style="text-align: center; padding: 30px; color: var(--text-muted);">
-                                <div style="display: inline-block; animation: spin 1s linear infinite; margin-bottom: 10px;">
-                                    <i class="fas fa-spinner" style="font-size: 24px;"></i>
-                                </div>
-                                <p>正在启动任务...</p>
+                            <div id="iconFetchWaiting" class="text-center py-8 text-base-content/60">
+                                <span class="loading loading-spinner loading-lg text-primary"></span>
+                                <p class="mt-2">正在启动任务...</p>
                             </div>
                         </div>
+                        <form method="dialog" class="modal-backdrop">
+                            <button onclick="closeIconFetchModal()">close</button>
+                        </form>
                     </div>
 
-                    <% } %>
+                <!-- Batch Category Change Modal -->
+                <div id="batchCategoryModal" class="modal">
+                    <div class="modal-box">
+                        <h3 class="text-lg font-bold text-primary"><i class="fas fa-exchange-alt"></i> 批量修改分类</h3>
+                        <p class="text-sm text-base-content/60 mt-2">
+                            已选择 <span id="batchCategoryCount" class="font-bold">0</span> 个网址
+                        </p>
+                        <form id="batchCategoryForm" onsubmit="handleBatchCategory(event)">
+                            <div class="form-control w-full mt-4">
+                                <label class="label">
+                                    <span class="label-text font-medium">目标分类</span>
+                                </label>
+                                <select name="category_id" id="batch-category-select" required class="select select-bordered w-full">
+                                    <option value="">请选择分类</option>
+                                </select>
+                            </div>
+                            <div class="modal-action mt-6">
+                                <button type="button" class="btn btn-ghost" onclick="closeBatchCategoryModal()">取消</button>
+                                <button type="submit" class="btn btn-primary">确认修改</button>
+                            </div>
+                        </form>
+                    </div>
+                    <form method="dialog" class="modal-backdrop">
+                        <button onclick="closeBatchCategoryModal()">close</button>
+                    </form>
+                </div>
+
+                <% } %>
 
                         <!-- 分类管理 -->
                         <% if (typeof categories !=='undefined' ) { %>
@@ -695,123 +713,100 @@
 
                             <!-- 分类添加弹窗 -->
                             <div id="addCategoryModal" class="modal">
-                                <div class="modal-content">
-                                    <span class="close" onclick="closeAddCategoryModal()">&times;</span>
-                                    <h3 class="modal-title"><i class="fas fa-plus-circle"></i> 添加网址分类</h3>
+                                <div class="modal-box">
+                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-plus-circle"></i> 添加网址分类</h3>
                                     <form action="/admin/category/add" method="POST">
-                                        <div class="modal-form-group">
-                                            <label>分类名称</label>
-                                            <input type="text" name="category" required maxlength="50">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">分类名称</span></label>
+                                            <input type="text" name="category" required maxlength="50" class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>状态</label>
-                                            <select name="visibility" required class="login-input">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">状态</span></label>
+                                            <select name="visibility" required class="select select-bordered w-full">
                                                 <option value="0">隐藏</option>
                                                 <option value="1" selected>显示</option>
                                             </select>
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>描述</label>
-                                            <input type="text" name="description" required maxlength="500">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">描述</span></label>
+                                            <input type="text" name="description" required maxlength="500" class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>排序（数值越小越靠前）</label>
-                                            <input type="number" name="sortOrder" value="0" min="0" required>
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">排序（数值越小越靠前）</span></label>
+                                            <input type="number" name="sortOrder" value="0" min="0" required class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>是否常用推荐</label>
-                                            <select name="isRecommend" required class="login-input">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">是否常用推荐</span></label>
+                                            <select name="isRecommend" required class="select select-bordered w-full">
                                                 <option value="0" selected>否</option>
                                                 <option value="1">是</option>
                                             </select>
                                         </div>
-                                        <div style="text-align: right; margin-top: 30px;">
-                                            <button type="button" class="login-btn btn-secondary"
-                                                style="width:auto; margin-right:10px;"
-                                                onclick="closeAddCategoryModal()">取消</button>
-                                            <button type="submit" class="login-btn" style="width:auto;">确认添加</button>
+                                        <div class="modal-action mt-6">
+                                            <button type="button" class="btn btn-ghost" onclick="closeAddCategoryModal()">取消</button>
+                                            <button type="submit" class="btn btn-primary">确认添加</button>
                                         </div>
                                     </form>
                                 </div>
+                                <form method="dialog" class="modal-backdrop">
+                                    <button onclick="closeAddCategoryModal()">close</button>
+                                </form>
                             </div>
 
                             <!-- Edit Modal -->
                             <div id="editCategoryModal" class="modal">
-                                <div class="modal-content">
-                                    <span class="close" onclick="closeEditCategoryModal()">&times;</span>
-                                    <h3 class="modal-title"><i class="fas fa-pen-square"></i> 编辑网址分类</h3>
+                                <div class="modal-box">
+                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-pen-square"></i> 编辑网址分类</h3>
                                     <form id="editCategoryForm" method="POST" action="">
-                                        <div class="modal-form-group">
-                                            <label>分类名称</label>
-                                            <input type="text" name="category" id="edit-category" required
-                                                maxlength="50">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">分类名称</span></label>
+                                            <input type="text" name="category" id="edit-category" required maxlength="50" class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>状态</label>
-                                            <select name="visibility" id="edit-visibility" required class="login-input">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">状态</span></label>
+                                            <select name="visibility" id="edit-visibility" required class="select select-bordered w-full">
                                                 <option value="0">隐藏</option>
                                                 <option value="1">显示</option>
                                             </select>
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>描述</label>
-                                            <input type="text" name="description" id="edit-description" maxlength="500">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">描述</span></label>
+                                            <input type="text" name="description" id="edit-description" maxlength="500" class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>排序（数值越小越靠前）</label>
-                                            <input type="number" name="sortOrder" id="edit-sortOrder" value="0" min="0"
-                                                required>
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">排序（数值越小越靠前）</span></label>
+                                            <input type="number" name="sortOrder" id="edit-sortOrder" value="0" min="0" required class="input input-bordered w-full">
                                         </div>
-                                        <div class="modal-form-group">
-                                            <label>是否常用推荐</label>
-                                            <select name="isRecommend" id="edit-isRecommend" required
-                                                class="login-input">
+                                        <div class="form-control w-full mt-4">
+                                            <label class="label"><span class="label-text font-medium">是否常用推荐</span></label>
+                                            <select name="isRecommend" id="edit-isRecommend" required class="select select-bordered w-full">
                                                 <option value="0">否</option>
                                                 <option value="1">是</option>
                                             </select>
                                         </div>
-                                        <div style="text-align: right; margin-top: 30px;">
-                                            <button type="button" class="login-btn btn-secondary"
-                                                style="width:auto; margin-right:10px;"
-                                                onclick="closeEditCategoryModal()">取消</button>
-                                            <button type="submit" class="login-btn" style="width:auto;">保存修改</button>
+                                        <div class="modal-action mt-6">
+                                            <button type="button" class="btn btn-ghost" onclick="closeEditCategoryModal()">取消</button>
+                                            <button type="submit" class="btn btn-primary">保存修改</button>
                                         </div>
                                     </form>
                                 </div>
-                            </div>
-
-                            <!-- Batch Category Change Modal -->
-                            <div id="batchCategoryModal" class="modal">
-                                <div class="modal-content">
-                                    <span class="close" onclick="closeBatchCategoryModal()">&times;</span>
-                                    <h3 class="modal-title"><i class="fas fa-exchange-alt"></i> 批量修改分类</h3>
-                                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
-                                        已选择 <span id="batchCategoryCount">0</span> 个网址
-                                    </p>
-                                    <form id="batchCategoryForm" onsubmit="handleBatchCategory(event)">
-                                        <div class="modal-form-group">
-                                            <label>目标分类</label>
-                                            <select name="category_id" id="batch-category-select" required class="login-input">
-                                                <option value="">请选择分类</option>
-                                            </select>
-                                        </div>
-                                        <div style="text-align: right; margin-top: 30px;">
-                                            <button type="button" class="login-btn btn-secondary"
-                                                style="width:auto; margin-right:10px;"
-                                                onclick="closeBatchCategoryModal()">取消</button>
-                                            <button type="submit" class="login-btn" style="width:auto;">确认修改</button>
-                                        </div>
-                                    </form>
-                                </div>
+                                <form method="dialog" class="modal-backdrop">
+                                    <button onclick="closeEditCategoryModal()">close</button>
+                                </form>
                             </div>
 
                             <!-- Link Preview Modal -->
                             <div id="linkPreviewModal" class="modal">
-                                <div class="modal-content" style="max-width: 500px;">
-                                    <span class="close" onclick="closeLinkPreviewModal()">&times;</span>
-                                    <h3 class="modal-title"><i class="fas fa-eye"></i> 网站预览</h3>
-                                    <div id="preview-content" style="margin: 20px 0;"></div>
+                                <div class="modal-box max-w-lg">
+                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-eye"></i> 网站预览</h3>
+                                    <div id="preview-content" class="mt-4"></div>
+                                    <div class="modal-action">
+                                        <button type="button" class="btn btn-ghost" onclick="closeLinkPreviewModal()">关闭</button>
+                                    </div>
                                 </div>
+                                <form method="dialog" class="modal-backdrop">
+                                    <button onclick="closeLinkPreviewModal()">close</button>
+                                </form>
                             </div>
 
                             <% } %>
@@ -1063,28 +1058,25 @@
 
                                             <!-- Reset Password Modal -->
                                             <div id="resetModal" class="modal">
-                                                <div class="modal-content">
-                                                    <span class="close" onclick="closeResetModal()">&times;</span>
-                                                    <h3 class="modal-title">重置用户密码</h3>
-                                                    <p id="resetTargetUser" class="modal-subtitle"></p>
+                                                <div class="modal-box">
+                                                    <h3 class="text-lg font-bold text-primary">重置用户密码</h3>
+                                                    <p id="resetTargetUser" class="text-sm text-base-content/60 mt-2"></p>
                                                     <form id="resetForm" onsubmit="handleResetPassword(event)">
                                                         <input type="hidden" name="id" id="resetUserId">
-                                                        <div class="modal-form-group">
-                                                            <label>新密码</label>
-                                                            <input type="password" id="resetRawPassword" required
-                                                                placeholder="输入新密码">
-                                                            <input type="hidden" name="password"
-                                                                id="resetHashedPassword">
+                                                        <div class="form-control w-full mt-4">
+                                                            <label class="label"><span class="label-text font-medium">新密码</span></label>
+                                                            <input type="password" id="resetRawPassword" required placeholder="输入新密码" class="input input-bordered w-full">
+                                                            <input type="hidden" name="password" id="resetHashedPassword">
                                                         </div>
-                                                        <div style="text-align: right;">
-                                                            <button type="button" class="login-btn btn-secondary"
-                                                                style="width: auto; margin-right: 10px;"
-                                                                onclick="closeResetModal()">取消</button>
-                                                            <button type="submit" class="login-btn"
-                                                                style="width: auto;">确认重置</button>
+                                                        <div class="modal-action mt-6">
+                                                            <button type="button" class="btn btn-ghost" onclick="closeResetModal()">取消</button>
+                                                            <button type="submit" class="btn btn-primary">确认重置</button>
                                                         </div>
                                                     </form>
                                                 </div>
+                                                <form method="dialog" class="modal-backdrop">
+                                                    <button onclick="closeResetModal()">close</button>
+                                                </form>
                                             </div>
                                             <% } %>
 
@@ -1566,25 +1558,25 @@
             function openAddLinkModal() {
                 const modal = document.getElementById("addLinkModal");
                 if (modal) {
-                    modal.style.display = "flex";
+                    modal.classList.add('modal-open');
                     loadCategoriesIntoSelect('add-category-select');
                 }
             }
 
             function closeAddLinkModal() {
                 const modal = document.getElementById("addLinkModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             // 添加分类弹窗
             function openAddCategoryModal() {
                 const modal = document.getElementById("addCategoryModal");
-                if (modal) modal.style.display = "flex";
+                if (modal) modal.classList.add('modal-open');
             }
 
             function closeAddCategoryModal() {
                 const modal = document.getElementById("addCategoryModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             // --- 新增：批量选择与删除脚本 ---
@@ -1640,17 +1632,17 @@
                     Toast.error('弹窗组件加载失败');
                     return;
                 }
-                modal.style.display = 'flex';
+                modal.classList.add('modal-open');
 
                 const waiting = document.getElementById('iconFetchWaiting');
                 const progress = document.getElementById('iconFetchProgress');
                 const logsEl = document.getElementById('iconFetchLogs');
                 const bar = document.getElementById('iconFetchBar');
 
-                if (waiting) waiting.style.display = 'block';
-                if (progress) progress.style.display = 'none';
+                if (waiting) waiting.classList.remove('hidden');
+                if (progress) progress.classList.add('hidden');
                 if (logsEl) logsEl.innerHTML = '';
-                if (bar) bar.style.width = '0%';
+                if (bar) { bar.value = 0; bar.style.width = '0%'; }
 
                 fetch('/api/batch-fetch-icons', {
                     method: 'POST',
@@ -1661,7 +1653,6 @@
                     if (data.success && data.taskId) {
                         currentTaskId = data.taskId;
 
-                        // If resuming running task, show current state immediately
                         fetch('/api/task/' + currentTaskId)
                             .then(r => r.json())
                             .then(taskData => {
@@ -1706,8 +1697,8 @@
             function updateTaskUI(task) {
                 const progress = document.getElementById('iconFetchProgress');
                 const waiting = document.getElementById('iconFetchWaiting');
-                if (progress) progress.style.display = 'block';
-                if (waiting) waiting.style.display = 'none';
+                if (progress) progress.classList.remove('hidden');
+                if (waiting) waiting.classList.add('hidden');
 
                 // Status
                 const statusEl = document.getElementById('iconFetchStatus');
@@ -1732,8 +1723,8 @@
 
                 // Progress bar
                 const pct = task.total > 0 ? Math.round(task.processed / task.total * 100) : 0;
-                if (document.getElementById('iconFetchBar'))
-                    document.getElementById('iconFetchBar').style.width = pct + '%';
+                const bar = document.getElementById('iconFetchBar');
+                if (bar) bar.value = pct;
                 if (document.getElementById('iconFetchPercent'))
                     document.getElementById('iconFetchPercent').textContent = pct + '%';
 
@@ -1742,12 +1733,12 @@
                 const logCount = document.getElementById('iconFetchLogCount');
                 if (logsEl && task.logs) {
                     logsEl.innerHTML = task.logs.map(l => {
-                        let color = 'var(--text-main)';
-                        if (l.level === 'error') color = '#ef4444';
-                        else if (l.level === 'warn') color = '#f59e0b';
-                        else if (l.level === 'success') color = '#22c55e';
+                        let color = 'text-base-content';
+                        if (l.level === 'error') color = 'text-error';
+                        else if (l.level === 'warn') color = 'text-warning';
+                        else if (l.level === 'success') color = 'text-success';
                         const time = new Date(l.time).toLocaleTimeString();
-                        return `<span style="color: #666;">[${time}]</span> <span style="color: ${color};">${escapeHtml(l.message)}</span>`;
+                        return `<span class="text-base-content/40">[${time}]</span> <span class="${color}">${escapeHtml(l.message)}</span>`;
                     }).join('<br>');
                     logsEl.scrollTop = logsEl.scrollHeight;
                     if (logCount) logCount.textContent = task.logs.length + ' 条';
@@ -1756,12 +1747,12 @@
                 // Action buttons
                 const cancelBtn = document.getElementById('iconFetchCancelBtn');
                 const closeBtn = document.getElementById('iconFetchCloseBtn');
-                if (task.status === taskManagerStatus.RUNNING) {
-                    if (cancelBtn) cancelBtn.style.display = 'inline-block';
-                    if (closeBtn) closeBtn.style.display = 'none';
+                if (task.status === 'running') {
+                    if (cancelBtn) cancelBtn.classList.remove('hidden');
+                    if (closeBtn) closeBtn.classList.add('hidden');
                 } else {
-                    if (cancelBtn) cancelBtn.style.display = 'none';
-                    if (closeBtn) closeBtn.style.display = 'inline-block';
+                    if (cancelBtn) cancelBtn.classList.add('hidden');
+                    if (closeBtn) closeBtn.classList.remove('hidden');
                 }
 
                 // Stop polling when done
@@ -1795,7 +1786,7 @@
 
             function closeIconFetchModal() {
                 const modal = document.getElementById('iconFetchModal');
-                if (modal) modal.style.display = 'none';
+                if (modal) modal.classList.remove('modal-open');
                 if (iconFetchPollTimer) {
                     clearInterval(iconFetchPollTimer);
                     iconFetchPollTimer = null;
@@ -1818,13 +1809,13 @@
                 const modal = document.getElementById("batchCategoryModal");
                 if (!modal) return;
                 document.getElementById('batchCategoryCount').textContent = ids.length;
-                modal.style.display = "flex";
+                modal.classList.add('modal-open');
                 loadCategoriesIntoSelect('batch-category-select');
             }
 
             function closeBatchCategoryModal() {
                 const modal = document.getElementById("batchCategoryModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             async function handleBatchCategory(event) {
@@ -1866,35 +1857,35 @@
                 if (!modal) return;
 
                 const iconHtml = linkIcon
-                    ? `<img src="${linkIcon}" style="width: 48px; height: 48px; border-radius: 8px;" onerror="this.style.display='none'">`
-                    : `<div style="width: 48px; height: 48px; border-radius: 8px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--text-muted);">${(linkTitle||'?').charAt(0)}</div>`;
+                    ? `<img src="${linkIcon}" class="w-12 h-12 rounded-lg object-cover" onerror="this.style.display='none'">`
+                    : `<div class="w-12 h-12 rounded-lg bg-base-200 flex items-center justify-center text-xl text-base-content/60">${(linkTitle||'?').charAt(0)}</div>`;
 
                 document.getElementById('preview-content').innerHTML = `
-                    <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px;">
+                    <div class="flex gap-4 items-center mb-4">
                         ${iconHtml}
                         <div>
-                            <div style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">${linkTitle}</div>
-                            <div style="font-size: 12px; color: var(--text-muted);">${linkCategory || '未分类'}</div>
+                            <div class="text-lg font-semibold">${linkTitle}</div>
+                            <div class="text-sm text-base-content/60">${linkCategory || '未分类'}</div>
                         </div>
                     </div>
-                    <div style="background: var(--bg-input); border-radius: 8px; padding: 12px; margin-bottom: 16px; word-break: break-all;">
-                        <a href="${linkUrl}" target="_blank" style="color: var(--primary-color); text-decoration: none;">${linkUrl}</a>
+                    <div class="bg-base-200 rounded-lg p-3 mb-4 word-break-all">
+                        <a href="${linkUrl}" target="_blank" class="link link-primary break-all">${linkUrl}</a>
                     </div>
-                    <div style="display: flex; gap: 12px; font-size: 13px; color: var(--text-muted);">
+                    <div class="flex gap-3 text-sm text-base-content/60">
                         <span><i class="fas fa-mouse-pointer"></i> ${linkClicks || 0} 次点击</span>
                     </div>
-                    <div style="margin-top: 20px; text-align: right;">
-                        <a href="${linkUrl}" target="_blank" class="login-btn" style="display: inline-block; text-decoration: none;">
+                    <div class="mt-4 text-right">
+                        <a href="${linkUrl}" target="_blank" class="btn btn-primary btn-sm">
                             <i class="fas fa-external-link-alt"></i> 访问网站
                         </a>
                     </div>
                 `;
-                modal.style.display = "flex";
+                modal.classList.add('modal-open');
             }
 
             function closeLinkPreviewModal() {
                 const modal = document.getElementById("linkPreviewModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             // --- Keyboard Shortcuts ---
@@ -1943,7 +1934,6 @@
             function openEditLinkModal(btn) {
                 const modal = document.getElementById("editLinkModal");
                 if (!modal) return;
-                // 从 data-* 属性安全获取数据
                 const id = btn.dataset.id;
                 const title = btn.dataset.title;
                 const url = btn.dataset.url;
@@ -1952,31 +1942,22 @@
 
                 document.getElementById("edit-title").value = title;
                 document.getElementById("edit-url").value = url;
-                // 显示当前图标
-                const iconDisplay = document.getElementById("current-icon-display");
-                // if (icon) {
-                //     iconDisplay.innerHTML = `<img src="${icon}" style="max-width: 50px; max-height: 50px;" alt="当前图标">`;
-                // } else {
-                //     iconDisplay.innerHTML = '<span>无图标</span>';
-                // }
-                // 异步加载下拉框并预选
                 loadCategoriesIntoSelect('edit-category', category);
 
                 const form = document.getElementById("editLinkForm");
                 if (form) form.action = "/admin/updateLink/" + id;
-                modal.style.display = "flex";
+                modal.classList.add('modal-open');
             }
 
             function closeEditLinkModal() {
                 const modal = document.getElementById("editLinkModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             // 修改分类弹窗
             function openEditCategoryModal(btn) {
                 const modal = document.getElementById("editCategoryModal");
                 if (!modal) return;
-                // 从 data-* 属性安全获取数据
                 const id = btn.dataset.id;
                 const category = btn.dataset.category;
                 const visibility = btn.dataset.visibility;
@@ -1992,12 +1973,12 @@
 
                 const form = document.getElementById("editCategoryForm");
                 if (form) form.action = "/admin/updateCategory/" + id;
-                modal.style.display = "flex";
+                modal.classList.add('modal-open');
             }
 
             function closeEditCategoryModal() {
                 const modal = document.getElementById("editCategoryModal");
-                if (modal) modal.style.display = "none";
+                if (modal) modal.classList.remove('modal-open');
             }
 
             // Reset Password
@@ -2012,12 +1993,12 @@
                 document.getElementById('resetUserId').value = id;
                 document.getElementById('resetTargetUser').innerText = '正在为用户 [' + username + '] 设置新密码';
                 document.getElementById('resetRawPassword').value = '';
-                modal.style.display = 'block';
+                modal.classList.add('modal-open');
             }
 
             function closeResetModal() {
                 const modal = document.getElementById('resetModal');
-                if (modal) modal.style.display = 'none';
+                if (modal) modal.classList.remove('modal-open');
             }
 
             async function handleResetPassword(event) {
