@@ -27,7 +27,7 @@
             <i id="sidebar-toggle-icon" class="fas fa-chevron-left"></i>
         </div>
         <div class="sidebar-header">
-            <img src="/icons/nilou1.jpg" class="sidebar-logo">
+            <!-- <img src="/favicon.ico" class="sidebar-logo"> -->
             <span class="sidebar-title">网址导航</span>
         </div>
         <div class="sidebar-nav">
@@ -318,9 +318,10 @@
         setInterval(updateTime, 1000);
         updateTime();
 
-        // 为站点 logo 设置请求超时与失败兜底占位
+        // 为站点 logo 设置加载失败兜底（仅响应真实 error 事件）
+        // 注意：不能用定时器判断超时，因为 <img loading="lazy"> 的图片
+        // 在滚动到视口前不会开始加载，定时器会把未开始加载的图标误判为失败。
         (function setupIconTimeouts() {
-            const timeoutMs = 5000; // 4秒超时
             document.querySelectorAll('.link-card').forEach(card => {
                 const img = card.querySelector('img.link-icon');
                 if (!img) return;
@@ -329,25 +330,24 @@
                 const letter = title ? title.charAt(0).toUpperCase() : '?';
 
                 let settled = false;
-                const timer = setTimeout(() => {
-                    // 若超时仍未完成且没有有效尺寸，触发兜底
-                    if (!settled && !(img.complete && img.naturalWidth > 0)) fallback();
-                }, timeoutMs);
 
                 img.addEventListener('load', () => {
                     settled = true;
-                    clearTimeout(timer);
                 });
 
                 img.addEventListener('error', () => {
-                    clearTimeout(timer);
                     fallback();
                 });
+
+                // 若图片已在缓存中且加载完成，跳过处理
+                if (img.complete && img.naturalWidth > 0) {
+                    settled = true;
+                    return;
+                }
 
                 function fallback() {
                     if (settled) return;
                     settled = true;
-                    // 尝试取消请求并移除图片
                     try { img.src = ''; } catch (_) { }
                     img.remove();
                     const ph = document.createElement('div');
