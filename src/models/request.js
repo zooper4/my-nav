@@ -1,4 +1,4 @@
-const pool = require('../database/pool').createPool();
+const { pool } = require('../database/pool');
 
 const LIMIT = 10;
 

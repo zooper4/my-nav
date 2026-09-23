@@ -1,4 +1,4 @@
-const pool = require('../database/pool').createPool();
+const { pool } = require('../database/pool');
 
 const LIMIT = 20;
 const RETENTION_DAYS = 90;

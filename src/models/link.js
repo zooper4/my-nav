@@ -1,4 +1,4 @@
-const pool = require('../database/pool').createPool();
+const { pool } = require('../database/pool');
 
 const LIMIT = 10;
 
@@ -21,6 +21,7 @@ async function paginateLinks(page, search) {
     const linksSql = 'SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id' + whereClause + ' ORDER BY id DESC LIMIT ? OFFSET ?';
     const [links] = await pool.query(linksSql, [...params, LIMIT, offset]);
 
+    console.log(`[Model:Link] 分页查询: 第${page}页, ${links.length}/${totalCount} 条${search ? `, 搜索: ${search}` : ''}`);
     return { links, totalCount, currentPage: page, totalPages };
 }
 
@@ -28,6 +29,7 @@ async function getAll() {
     const [rows] = await pool.query(
         'SELECT a.id, a.title, a.url, a.icon, b.category, a.clicks, a.create_time, a.update_time, b.isRecommend FROM nav_links a LEFT JOIN nav_categories b ON a.category_id = b.id WHERE b.visibility = 1 ORDER BY b.sort_order ASC, a.clicks DESC, a.id ASC'
     );
+    console.log(`[Model:Link] 获取全部: ${rows.length} 条`);
     return rows;
 }
 
@@ -36,6 +38,7 @@ async function add(title, url, icon, categoryId) {
         'INSERT INTO nav_links (title, url, icon, category_id) VALUES (?, ?, ?, ?)',
         [title, url, icon || '', categoryId || null]
     );
+    console.log(`[Model:Link] 新增: ${title} -> ${url}`);
 }
 
 async function update(id, title, url, icon, categoryId) {
@@ -43,6 +46,7 @@ async function update(id, title, url, icon, categoryId) {
         'UPDATE nav_links SET title = ?, url = ?, icon = ?, category_id = ? WHERE id = ?',
         [title, url, icon || '', categoryId || null, id]
     );
+    console.log(`[Model:Link] 更新: ID${id} ${title}`);
 }
 
 async function getById(id) {
@@ -56,17 +60,20 @@ async function getByIds(ids) {
     const [rows] = await pool.query(
         'SELECT id, title, icon FROM nav_links WHERE id IN (' + placeholders + ')', ids
     );
+    console.log(`[Model:Link] 批量获取: ${rows.length}/${ids.length} 个`);
     return rows;
 }
 
 async function deleteById(id) {
     await pool.execute('DELETE FROM nav_links WHERE id = ?', [id]);
+    console.log(`[Model:Link] 删除: ID${id}`);
 }
 
 async function deleteByIds(ids) {
     if (!ids.length) return;
     const placeholders = ids.map(() => '?').join(',');
     await pool.execute('DELETE FROM nav_links WHERE id IN (' + placeholders + ')', ids);
+    console.log(`[Model:Link] 批量删除: ${ids.length} 个`);
 }
 
 async function clickById(id) {
@@ -84,17 +91,20 @@ async function incrementClicks(id) {
 
 async function getWithoutIcon() {
     const [rows] = await pool.query("SELECT id, url FROM nav_links WHERE icon IS NULL OR icon = ''");
+    console.log(`[Model:Link] 无图标链接: ${rows.length} 个`);
     return rows;
 }
 
 async function setIcon(id, iconPath) {
     await pool.execute('UPDATE nav_links SET icon = ? WHERE id = ?', [iconPath, id]);
+    console.log(`[Model:Link] 设置图标: ID${id} -> ${iconPath}`);
 }
 
 async function exportAll() {
     const [rows] = await pool.query(
         'SELECT c.category, a.title, a.url, a.icon FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id ORDER BY a.id DESC'
     );
+    console.log(`[Model:Link] 导出全部: ${rows.length} 条`);
     return rows;
 }
 

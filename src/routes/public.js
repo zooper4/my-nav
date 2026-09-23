@@ -4,6 +4,7 @@ const linkModel = require('../models/link');
 const categoryModel = require('../models/category');
 
 router.get('/', async (req, res) => {
+    const start = Date.now();
     try {
         let clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
         if (clientIp && clientIp.substr(0, 7) === '::ffff:') {
@@ -26,8 +27,9 @@ router.get('/', async (req, res) => {
         });
 
         res.render('index', { categories, clientIp });
+        console.log(`[Public] 首页渲染完成 (${Date.now() - start}ms) - ${rows.length} 条链接`);
     } catch (err) {
-        console.error('Index Page Error:', err);
+        console.error('[Public] 首页加载失败:', err.message);
         res.send("<script>alert('首页加载失败，请稍后重试'); window.location.href='/';</script>");
     }
 });
@@ -35,22 +37,34 @@ router.get('/', async (req, res) => {
 router.get('/click/:id', async (req, res) => {
     try {
         const idNum = parseInt(req.params.id, 10);
-        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/');
+        if (!Number.isFinite(idNum) || idNum <= 0) {
+            console.log(`[Click] 无效ID: ${req.params.id}`);
+            return res.redirect('/');
+        }
 
         const targetUrl = await linkModel.clickById(idNum);
-        if (!targetUrl) return res.redirect('/');
+        if (!targetUrl) {
+            console.log(`[Click] 链接不存在: ID ${idNum}`);
+            return res.redirect('/');
+        }
 
         const now = Date.now();
         if (!req.session.clickedLinks) req.session.clickedLinks = {};
 
         const lastClick = req.session.clickedLinks[idNum];
-        if (lastClick && (now - lastClick < 10000)) return res.redirect(targetUrl);
+        if (lastClick && (now - lastClick < 10000)) {
+            console.log(`[Click] 频率限制: ID ${idNum} (${Math.round((now - lastClick) / 1000)}s 内重复)`);
+            return res.redirect(targetUrl);
+        }
 
         req.session.clickedLinks[idNum] = now;
-        linkModel.incrementClicks(idNum).catch(e => console.error('Update click error:', e));
+        linkModel.incrementClicks(idNum)
+            .then(() => console.log(`[Click] 计数更新: ID ${idNum}`))
+            .catch(e => console.error(`[Click] 更新失败: ID ${idNum}`, e.message));
+        
         res.redirect(targetUrl);
     } catch (err) {
-        console.error('Click Redirect Error:', err);
+        console.error(`[Click] 跳转错误: ${err.message}`);
         res.redirect('/');
     }
 });

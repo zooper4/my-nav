@@ -3,8 +3,7 @@ const bodyParser = require('body-parser');
 const session = require('express-session');
 const path = require('path');
 const config = require('./configManager');
-
-const { createPool } = require('./src/database/pool');
+const { pool } = require('./src/database/pool');
 const { migrate } = require('./src/database/migrate');
 const { initAdmin } = require('./src/models/user');
 
@@ -15,12 +14,19 @@ const adminRoutes = require('./src/routes/admin');
 const apiRoutes = require('./src/routes/api');
 
 const app = express();
-const pool = createPool();
 
 // Database: ensure tables exist + seed admin user
 migrate(pool)
-    .then(() => initAdmin())
-    .catch(err => console.error('Database init error:', err));
+    .then(() => {
+        console.log('[DB] 数据库迁移完成');
+        return initAdmin();
+    })
+    .then(() => {
+        console.log('[DB] 管理员初始化完成');
+    })
+    .catch(err => {
+        console.error('[DB] 数据库初始化失败:', err.message);
+    });
 
 // Middleware
 app.set('view engine', 'ejs');
@@ -38,6 +44,18 @@ app.use(session({
     },
 }));
 
+// Request timing middleware
+app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+        const duration = Date.now() - start;
+        if (duration > 1000) {
+            console.log(`[Slow] ${req.method} ${req.path} -> ${res.statusCode} (${duration}ms)`);
+        }
+    });
+    next();
+});
+
 // Routes
 app.use(publicRoutes);
 app.use(authRoutes);
@@ -47,10 +65,30 @@ app.use(apiRoutes);
 
 // 404 handler
 app.use((req, res) => {
+    console.log(`[404] ${req.method} ${req.path}`);
     res.status(404).render('404');
 });
 
 const PORT = config.server.port;
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+const server = app.listen(PORT, () => {
+    console.log(`[Server] 启动成功 http://localhost:${PORT}`);
+    console.log(`[Server] Node.js ${process.version}`);
 });
+
+// Graceful shutdown
+async function shutdown(signal) {
+    console.log(`[Server] 收到 ${signal} 信号，正在关闭...`);
+    server.close(() => {
+        pool.end()
+            .then(() => console.log('[Server] 数据库连接已关闭'))
+            .catch(() => console.log('[Server] 数据库连接关闭异常'));
+        process.exit(0);
+    });
+    setTimeout(() => {
+        console.error('[Server] 强制退出 (超时)');
+        process.exit(0);
+    }, 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

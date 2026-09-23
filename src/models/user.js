@@ -1,4 +1,4 @@
-const pool = require('../database/pool').createPool();
+const { pool } = require('../database/pool');
 const crypto = require('crypto');
 const { generateSalt, computeHash, computeHmac, base64DecodeUTF8 } = require('../utils/crypto');
 
@@ -13,6 +13,7 @@ async function paginate(page) {
     const totalPages = Math.ceil(totalCount / LIMIT) || 1;
 
     const [rows] = await pool.query('SELECT id, username FROM nav_users LIMIT ? OFFSET ?', [LIMIT, offset]);
+    console.log(`[Model:User] 分页查询: 第${page}页, ${rows.length}/${totalCount} 个`);
     return { users: rows, totalCount, currentPage: page, totalPages };
 }
 
@@ -35,10 +36,12 @@ async function add(username, passwordHex) {
         'INSERT INTO nav_users (username, password, salt) VALUES (?, ?, ?)',
         [username, dbHash, salt]
     );
+    console.log(`[Model:User] 新增用户: ${username}`);
 }
 
 async function deleteById(id) {
     await pool.execute('DELETE FROM nav_users WHERE id = ?', [id]);
+    console.log(`[Model:User] 删除用户: ID${id}`);
 }
 
 async function resetPassword(id, passwordHex) {
@@ -50,15 +53,20 @@ async function resetPassword(id, passwordHex) {
         'UPDATE nav_users SET password = ?, salt = ? WHERE id = ?',
         [dbHash, salt, id]
     );
+    console.log(`[Model:User] 重置密码: ID${id}`);
 }
 
 async function changePassword(userId, oldPasswordB64, newPasswordB64) {
     const user = await getById(userId);
-    if (!user) return { success: false, message: '用户异常' };
+    if (!user) {
+        console.log(`[Model:User] 修改密码失败: 用户ID${userId} 不存在`);
+        return { success: false, message: '用户异常' };
+    }
 
     const oldPasswordHex = base64DecodeUTF8(oldPasswordB64);
     const computedOldHash = computeHmac(oldPasswordHex, user.salt, 'sm3');
     if (computedOldHash !== user.password) {
+        console.log(`[Model:User] 修改密码失败: ${user.username} 旧密码错误`);
         return { success: false, message: '旧密码错误' };
     }
 
@@ -70,6 +78,7 @@ async function changePassword(userId, oldPasswordB64, newPasswordB64) {
         'UPDATE nav_users SET password = ?, salt = ? WHERE id = ?',
         [newDbHash, newSalt, userId]
     );
+    console.log(`[Model:User] 修改密码成功: ${user.username}`);
     return { success: true, message: '密码修改成功' };
 }
 
@@ -82,6 +91,7 @@ async function resetToDefault(username) {
         'UPDATE nav_users SET password = ?, salt = ? WHERE username = ?',
         [dbHash, salt, username]
     );
+    console.log(`[Model:User] 重置默认密码: ${username}`);
 }
 
 async function initAdmin() {
@@ -96,11 +106,14 @@ async function initAdmin() {
         'INSERT INTO nav_users (username, password, salt) VALUES (?, ?, ?)',
         ['admin', dbHash, salt]
     );
-    console.log('Default admin created (password: 123456)');
+    console.log('[Model:User] 初始化管理员账号 (password: 123456)');
 }
 
 async function verifyPassword(user, clientHashB64) {
-    if (!user.salt) return false;
+    if (!user.salt) {
+        console.log(`[Model:User] 验证失败: ${user.username} 缺少盐值`);
+        return false;
+    }
     const clientHashHex = base64DecodeUTF8(clientHashB64);
     const computedHash = computeHmac(clientHashHex, user.salt, 'sm3');
     return computedHash === user.password;
