@@ -37,7 +37,7 @@ class CryptoTool {
     }
 
     static decryptString(encText) {
-        if (!encText || !encText.startsWith('ENC(') || !encText.endsWith(')')) return encText;
+        if (!encText || !encText.startsWith('ENC(') || !encText.endsWith(')')) return null;
         try {
             const payload = Buffer.from(encText.slice(4, -1), 'hex');
             const iv = payload.slice(0, 16);
