@@ -1,5 +1,11 @@
 /* ===== Admin Common Utilities ===== */
 
+/* Spin animation for loading indicators */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
 /* Toast Notification System */
 .toast-container {
     position: fixed;
