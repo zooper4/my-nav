@@ -60,11 +60,23 @@ async function hasLinks(id) {
     return rows[0].count > 0;
 }
 
+async function getOrCreate(categoryName) {
+    const [rows] = await pool.query('SELECT id FROM nav_categories WHERE category = ?', [categoryName]);
+    if (rows.length > 0) return rows[0].id;
+    await pool.execute(
+        'INSERT INTO nav_categories (category, visibility, description, sort_order, isRecommend) VALUES (?, ?, ?, ?, ?)',
+        [categoryName, 1, '', 0, 0]
+    );
+    const [newRows] = await pool.query('SELECT id FROM nav_categories WHERE category = ?', [categoryName]);
+    return newRows[0].id;
+}
+
 module.exports = {
     paginate,
     getAll,
     getVisible,
     getById,
+    getOrCreate,
     add,
     update,
     deleteById,

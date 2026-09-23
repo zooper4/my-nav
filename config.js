@@ -1,13 +1,13 @@
 module.exports = {
     server: {
         port: 3000,
-        sessionSecret: 'ENC(d46fd06dc002d259a92ae6aa809b6cc6a77678600fca744bae112dd105986187)',
+        sessionSecret: 'ENC(3ab9b5d00354f8d23ba9357b9161e89e8d8f2403beaba98d015aee4a2e03127a2d4667d05a5b9d0dd9b750b15c6969b35d885da002d1890dfa4d341e805d288a)',
     },
     mysql: {
         host: 'localhost',
         port: 3306,
-        user: 'ENC(b9d40ec765d3666d5d7a51de04eef6146166625fa8d3dc94f03e5292f31cb881)',
-        password: 'ENC(f1bb4b352de4da8b6172c9da51e2280dfbae973953470402562fa3f9691e5d22)',
+        user: 'ENC(b5498cbb114fe67ef9174cbd729631b7cf06088dd3923fa99972b3833420e22f)',
+        password: 'ENC(9934119071c0cc75963be2bf5652e75d891dc273306567c60a7ab2cd7dd6ff61)',
         database: 'mynav',
         pool: {
             waitForConnections: true,

@@ -551,6 +551,127 @@ router.post('/admin/import-txt', requireLogin, upload.single('file'), async (req
     }
 });
 
+// --- Chrome 书签 HTML 导入 ---
+router.post('/admin/import-bookmarks', requireLogin, upload.single('file'), async (req, res) => {
+    if (!req.file) return res.send('<script>alert("请选择文件");history.back();</script>');
+
+    const cleanup = () => {
+        if (req.file && req.file.path) {
+            try { fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+        }
+    };
+
+    try {
+        const html = fs.readFileSync(req.file.path, 'utf-8');
+
+        // 事件驱动解析器：遍历所有标签，按深度构建书签树
+        const events = [];
+
+        let m;
+        const reDLOpen = /<DL>/gi;
+        while ((m = reDLOpen.exec(html)) !== null) events.push({ type: 'dlOpen', pos: m.index });
+        const reDLClose = /<\/DL>/gi;
+        while ((m = reDLClose.exec(html)) !== null) events.push({ type: 'dlClose', pos: m.index });
+
+        const reA = /<A([^>]*)>([\s\S]*?)<\/A>/gi;
+        while ((m = reA.exec(html)) !== null) {
+            const hrefM = m[1].match(/HREF=["']([^"']*)["']/i);
+            if (hrefM) {
+                const title = m[2].replace(/<[^>]+>/g, '').trim();
+                if (title) events.push({ type: 'bookmark', pos: m.index, href: hrefM[1], title });
+            }
+        }
+
+        const reH3 = /<H3>([^<]+)<\/H3>/gi;
+        while ((m = reH3.exec(html)) !== null) {
+            events.push({ type: 'folder', pos: m.index, name: m[1].trim() });
+        }
+
+        events.sort((a, b) => a.pos - b.pos);
+
+        // 构建书签树：DL 嵌套关系用栈追踪
+        const root = { type: 'folder', children: [] };
+        const stack = [root];
+        let pendingFolder = null;
+
+        for (const ev of events) {
+            if (ev.type === 'dlOpen') {
+                const child = {
+                    type: 'folder',
+                    name: pendingFolder,
+                    children: [],
+                };
+                stack[stack.length - 1].children.push(child);
+                stack.push(child);
+                pendingFolder = null;
+            } else if (ev.type === 'dlClose') {
+                stack.pop();
+            } else if (ev.type === 'folder') {
+                pendingFolder = ev.name;
+            } else if (ev.type === 'bookmark') {
+                stack[stack.length - 1].children.push({
+                    type: 'bookmark',
+                    title: ev.title,
+                    href: ev.href,
+                });
+            }
+        }
+
+        // 扁平化树为链接列表
+        const allLinks = [];
+        function flatten(node, parentPath) {
+            for (const child of node.children) {
+                if (child.type === 'folder') {
+                    const path = parentPath ? parentPath + ' > ' + child.name : (child.name || '');
+                    flatten(child, path);
+                } else if (child.type === 'bookmark') {
+                    allLinks.push({
+                        title: child.title,
+                        url: child.href,
+                        category: parentPath || '未分类',
+                    });
+                }
+            }
+        }
+        flatten(root, '');
+
+        // 批量导入
+        let imported = 0;
+        let newCategories = 0;
+        const existingCategories = await categoryModel.getAll();
+        const categoryMap = {};
+        existingCategories.forEach(c => { categoryMap[c.category] = c.id; });
+
+        for (const link of allLinks) {
+            const title = sanitizeStr(link.title, 50);
+            const url = sanitizeUrl(link.url, 500);
+            if (!title || !url || !isValidUrl(url)) continue;
+
+            let categoryId = categoryMap[link.category];
+            if (!categoryId) {
+                categoryId = await categoryModel.getOrCreate(link.category);
+                categoryMap[link.category] = categoryId;
+                newCategories++;
+            }
+
+            try {
+                await linkModel.add(title, url, '', categoryId);
+                imported++;
+            } catch {
+                // 跳过重复或失败的条目
+            }
+        }
+
+        cleanup();
+        logAction(req, 'IMPORT_BOOKMARKS', `Chrome书签导入: 链接 ${imported} 条, 新建分类 ${newCategories} 个`);
+        res.send(`<script>alert("成功导入 ${imported} 条书签（新建 ${newCategories} 个分类）"); location.href="/admin";</script>`);
+    } catch (e) {
+        console.error('Import Bookmarks Error:', e);
+        cleanup();
+        res.send(`<script>alert("导入失败: ${e.message}"); history.back();</script>`);
+    }
+});
+
 // --- TXT 导出 ---
 router.post('/admin/export-txt', requireLogin, async (req, res) => {
     try {
