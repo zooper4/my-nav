@@ -1088,58 +1088,7 @@ body:has(.sidebar.collapsed) .container,
     margin-right: 5px;
 }
 
-/* Modals */
-.modal {
-    display: none;
-    align-items: center;
-    /* 垂直居中 */
-    justify-content: center;
-    /* 水平居中 */
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.6);
-    /* backdrop-filter: blur(4px); */
-}
-
-.modal-content {
-    background-color: var(--bg-card);
-    margin: 10% auto;
-    padding: 32px;
-    border: 1px solid var(--border-color);
-    width: 90%;
-    max-width: 480px;
-    border-radius: 16px;
-    box-shadow: var(--shadow-lg);
-    animation: modalFadeIn 0.3s;
-    color: var(--text-main);
-}
-
-.modal-title {
-    margin-top: 0;
-    margin-bottom: 24px;
-    color: var(--primary-color);
-    font-family: var(--font-heading);
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 15px;
-}
-
-.modal-form-group {
-    margin-bottom: 24px;
-}
-
-.modal-form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
-    font-size: 14px;
-    color: var(--text-muted);
-    font-family: var(--font-heading);
-    font-size: 13px;
-}
+/* Modals are provided by daisyUI (.modal / .modal-box) */
 
 .close {
     color: var(--text-muted);

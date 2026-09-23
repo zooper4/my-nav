@@ -1,23 +1,5 @@
 /* ===== Admin Common Utilities ===== */
 
-/* Fix: daisyUI modal overrides — style.css `.modal { display: none }` conflicts with daisyUI */
-.modal {
-    display: grid !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    z-index: 1000 !important;
-}
-
-.modal-open {
-    visibility: visible !important;
-    opacity: 1 !important;
-}
-
-/* Ensure modal-box is visible when modal is open */
-.modal-open .modal-box {
-    display: block !important;
-}
-
 /* Spin animation for loading indicators */
 @keyframes spin {
     from { transform: rotate(0deg); }
