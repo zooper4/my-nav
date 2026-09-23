@@ -8,6 +8,7 @@
     <title>后台管理系统</title>
     <link rel="stylesheet" href="/all.min.css">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/js/admin-common.css">
     <style>
         /* 分页容器样式统一 */
         .pagination-container {
@@ -48,6 +49,9 @@
                         </a>
                     </div>
 
+                    <a href="/admin/dashboard" class="admin-menu-item <%= (typeof dashboard !== 'undefined') ? 'active' : '' %>">
+                        <i class="fas fa-tachometer-alt"></i> <span>数据概览</span>
+                    </a>
                     <a href="/admin" class="admin-menu-item <%= (typeof links !== 'undefined') ? 'active' : '' %>">
                         <i class="fas fa-link"></i> <span>网址管理</span>
                     </a>
@@ -86,17 +90,154 @@
             <!-- Main Content (Same structure, simplified classes) -->
             <div class="admin-main">
 
+                <!-- Dashboard Overview -->
+                <% if (typeof dashboard !=='undefined' ) { %>
+                    <div class="admin-header">
+                        <h2>数据概览</h2>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                        <div class="admin-card" style="text-align: center;">
+                            <div style="font-size: 32px; font-weight: 700; color: var(--primary-color);">
+                                <%= dashboard.totalLinks %>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                                <i class="fas fa-link"></i> 网址总数
+                            </div>
+                        </div>
+                        <div class="admin-card" style="text-align: center;">
+                            <div style="font-size: 32px; font-weight: 700; color: var(--success-color);">
+                                <%= dashboard.totalClicks %>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                                <i class="fas fa-mouse-pointer"></i> 总点击量
+                            </div>
+                        </div>
+                        <div class="admin-card" style="text-align: center;">
+                            <div style="font-size: 32px; font-weight: 700; color: var(--warning-color);">
+                                <%= dashboard.totalCategories %>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                                <i class="fas fa-bookmark"></i> 分类数
+                            </div>
+                        </div>
+                        <div class="admin-card" style="text-align: center;">
+                            <div style="font-size: 32px; font-weight: 700; color: var(--danger-color);">
+                                <%= dashboard.pendingRequests %>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                                <i class="fas fa-clipboard-list"></i> 待审申请
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="admin-card" style="padding: 0; overflow: hidden;">
+                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
+                                <i class="fas fa-clock" style="color: var(--primary-color);"></i>
+                                <strong>最近收录</strong>
+                            </div>
+                            <% if (dashboard.recentLinks.length > 0) { %>
+                                <% dashboard.recentLinks.slice(0, 8).forEach(link => { %>
+                                    <div style="padding: 10px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.5);">
+                                        <% if (link.icon) { %>
+                                            <img src="<%= link.icon %>" style="width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;" onerror="this.style.display='none'">
+                                        <% } else { %>
+                                            <div style="width: 24px; height: 24px; border-radius: 4px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); flex-shrink: 0;">
+                                                <%= link.title.charAt(0) %>
+                                            </div>
+                                        <% } %>
+                                        <div style="flex: 1; min-width: 0;">
+                                            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                <%= link.title %>
+                                            </div>
+                                            <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                <%= link.clicks %> 次点击 · <%= link.category || '未分类' %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <% }) %>
+                            <% } else { %>
+                                <div style="padding: 30px; text-align: center; color: var(--text-muted);">暂无数据</div>
+                            <% } %>
+                        </div>
+
+                        <div class="admin-card" style="padding: 0; overflow: hidden;">
+                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
+                                <i class="fas fa-fire" style="color: #ef4444;"></i>
+                                <strong>热门网址</strong>
+                            </div>
+                            <% if (dashboard.topClicked.length > 0) { %>
+                                <% dashboard.topClicked.slice(0, 8).forEach(link => { %>
+                                    <div style="padding: 10px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.5);">
+                                        <% if (link.icon) { %>
+                                            <img src="<%= link.icon %>" style="width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;" onerror="this.style.display='none'">
+                                        <% } else { %>
+                                            <div style="width: 24px; height: 24px; border-radius: 4px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); flex-shrink: 0;">
+                                                <%= link.title.charAt(0) %>
+                                            </div>
+                                        <% } %>
+                                        <div style="flex: 1; min-width: 0;">
+                                            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                <%= link.title %>
+                                            </div>
+                                            <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                <%= link.clicks %> 次点击 · <%= link.category || '未分类' %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <% }) %>
+                            <% } else { %>
+                                <div style="padding: 30px; text-align: center; color: var(--text-muted);">暂无数据</div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (dashboard.recentLogs && dashboard.recentLogs.length > 0) { %>
+                        <div class="admin-card" style="padding: 0; overflow: hidden; margin-top: 20px;">
+                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
+                                <i class="fas fa-history" style="color: var(--success-color);"></i>
+                                <strong>最近操作日志</strong>
+                            </div>
+                            <table class="admin-table" style="margin: 0;">
+                                <thead>
+                                    <tr>
+                                        <th>用户</th>
+                                        <th>动作</th>
+                                        <th>详情</th>
+                                        <th>IP</th>
+                                        <th>时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% dashboard.recentLogs.slice(0, 5).forEach(log => { %>
+                                        <tr>
+                                            <td><%= log.username %></td>
+                                            <td><span class="status-badge"><%= log.action %></span></td>
+                                            <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= log.details %>">
+                                                <%= log.details %>
+                                            </td>
+                                            <td class="text-muted" style="font-size: 12px;"><%= log.ip %></td>
+                                            <td class="text-muted" style="font-size: 12px;"><%= log.create_time %></td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } %>
+                <% } %>
+
                 <!-- URL Management -->
                 <% if (typeof links !=='undefined' ) { %>
                     <div class="admin-header">
                         <h2>网址管理</h2>
                     </div>
 
-                    <!-- 新增：功能工具栏 -->
+                    <!-- 功能工具栏 -->
                     <div
                         style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <!-- 左侧：操作按钮组 -->
-                        <div style="display: flex; gap: 10px; align-items: center;">
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             <button type="button" class="login-btn" onclick="openAddLinkModal()"
                                 style="width: auto; padding: 10px 15px;">
                                 <i class="fas fa-plus"></i> 快速添加
@@ -116,16 +257,26 @@
                                 onclick="batchDelete()">
                                 <i class="fas fa-trash-alt"></i> 批量删除
                             </button>
+                            <button type="button" class="login-btn"
+                                style="width: auto; background-color: var(--warning-color); padding: 10px 15px;"
+                                onclick="openBatchCategoryModal()" title="批量修改分类">
+                                <i class="fas fa-exchange-alt"></i> 批量改分类
+                            </button>
                             <button type="button" class="login-btn" onclick="batchFetchIcons()"
                                 style="width: auto; padding: 10px 15px; background-color: #e100ff;">
                                 <i class="fas fa-download"></i> 批量获取图标
                             </button>
-                            <form action="/admin/export-txt" method="POST" enctype="multipart/form-data"
-                                style="display: inline-block; margin: 0;">
-                                <button type="submit" class="login-btn"
-                                    style="width: auto; padding: 10px 15px; background-color: var(--primary-color);">
-                                    <i class="fas fa-file-export"></i> 导出网址
+                            <form action="/admin/export" method="POST" style="display: inline-block; margin: 0; position: relative;">
+                                <button type="button" class="login-btn" id="exportBtn"
+                                    style="width: auto; padding: 10px 15px; background-color: var(--primary-color);"
+                                    onclick="document.getElementById('exportDropdown').style.display = document.getElementById('exportDropdown').style.display === 'none' ? 'block' : 'none';">
+                                    <i class="fas fa-file-export"></i> 导出网址 <i class="fas fa-caret-down"></i>
                                 </button>
+                                <div id="exportDropdown" style="position: absolute; top: 100%; left: 0; margin-top: 4px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 100; min-width: 150px; display: none;">
+                                    <button type="submit" name="format" value="csv" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-csv"></i> 导出为 CSV</button>
+                                    <button type="submit" name="format" value="json" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-code"></i> 导出为 JSON</button>
+                                    <button type="submit" name="format" value="txt" style="display: block; width: 100%; text-align: left; padding: 8px 14px; border: none; background: transparent; color: var(--text-main); cursor: pointer; font-size: 13px;"><i class="fas fa-file-alt"></i> 导出为 TXT</button>
+                                </div>
                             </form>
                         </div>
 
@@ -548,9 +699,42 @@
                                     </form>
                                 </div>
                             </div>
+
+                            <!-- Batch Category Change Modal -->
+                            <div id="batchCategoryModal" class="modal">
+                                <div class="modal-content">
+                                    <span class="close" onclick="closeBatchCategoryModal()">&times;</span>
+                                    <h3 class="modal-title"><i class="fas fa-exchange-alt"></i> 批量修改分类</h3>
+                                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+                                        已选择 <span id="batchCategoryCount">0</span> 个网址
+                                    </p>
+                                    <form id="batchCategoryForm" onsubmit="handleBatchCategory(event)">
+                                        <div class="modal-form-group">
+                                            <label>目标分类</label>
+                                            <select name="category_id" id="batch-category-select" required class="login-input">
+                                                <option value="">请选择分类</option>
+                                            </select>
+                                        </div>
+                                        <div style="text-align: right; margin-top: 30px;">
+                                            <button type="button" class="login-btn btn-secondary"
+                                                style="width:auto; margin-right:10px;"
+                                                onclick="closeBatchCategoryModal()">取消</button>
+                                            <button type="submit" class="login-btn" style="width:auto;">确认修改</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Link Preview Modal -->
+                            <div id="linkPreviewModal" class="modal">
+                                <div class="modal-content" style="max-width: 500px;">
+                                    <span class="close" onclick="closeLinkPreviewModal()">&times;</span>
+                                    <h3 class="modal-title"><i class="fas fa-eye"></i> 网站预览</h3>
+                                    <div id="preview-content" style="margin: 20px 0;"></div>
+                                </div>
+                            </div>
+
                             <% } %>
-
-
                                 <!-- Requests Management -->
                                 <% if (typeof requests !=='undefined' ) { %>
                                     <div class="admin-header">
@@ -1307,31 +1491,14 @@
                 }
             }
 
-            function batchDelete() {
+            async function batchDelete() {
                 const ids = Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
                 if (ids.length === 0) return;
 
-                if (!confirm(`确定要删除选中的 ${ids.length} 个网址吗？此操作不可恢复。`)) return;
+                const confirmed = await Confirm.delete(`确定要删除选中的 ${ids.length} 个网址吗？此操作不可恢复。`);
+                if (!confirmed) return;
 
-                fetch('/admin/batch-delete', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ ids })
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        alert(data.message);
-                        if (data.success) location.reload();
-                    })
-                    .catch(err => {
-                        console.error(err);
-                        alert('操作失败');
-                    });
-            }
-
-            function batchExport() {
+                Loading.show();
                 fetch('/admin/batch-delete', {
                     method: 'POST',
                     headers: {
@@ -1356,18 +1523,153 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    // body: JSON.stringify({ ids })
                 })
                     .then(res => res.json())
                     .then(data => {
-                        alert(data.message);
-                        if (data.success) location.reload();
+                        if (data.success) {
+                            Toast.success(data.message);
+                            location.reload();
+                        } else {
+                            Toast.error(data.message);
+                        }
                     })
                     .catch(err => {
                         console.error(err);
-                        alert('操作失败');
-                    });
+                        Toast.error('操作失败');
+                    })
+                    .finally(() => Loading.hide());
             }
+
+            // --- Batch Category Change ---
+            function openBatchCategoryModal() {
+                const ids = Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
+                if (ids.length === 0) {
+                    Toast.warning('请先选择要修改的网址');
+                    return;
+                }
+                const modal = document.getElementById("batchCategoryModal");
+                if (!modal) return;
+                document.getElementById('batchCategoryCount').textContent = ids.length;
+                modal.style.display = "flex";
+                loadCategoriesIntoSelect('batch-category-select');
+            }
+
+            function closeBatchCategoryModal() {
+                const modal = document.getElementById("batchCategoryModal");
+                if (modal) modal.style.display = "none";
+            }
+
+            async function handleBatchCategory(event) {
+                event.preventDefault();
+                const ids = Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
+                const categoryId = document.getElementById('batch-category-select').value;
+
+                if (ids.length === 0) return;
+
+                const confirmed = await Confirm.show(`确定要修改 ${ids.length} 个网址的分类吗？`, '批量修改', '确认', 'primary');
+                if (!confirmed) return;
+
+                Loading.show();
+                try {
+                    const res = await fetch('/admin/batch-change-category', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ids, category_id: categoryId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        Toast.success(data.message);
+                        closeBatchCategoryModal();
+                        location.reload();
+                    } else {
+                        Toast.error(data.message);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    Toast.error('操作失败');
+                } finally {
+                    Loading.hide();
+                }
+            }
+
+            // --- Link Preview ---
+            function openLinkPreview(linkUrl, linkTitle, linkIcon, linkCategory, linkClicks) {
+                const modal = document.getElementById("linkPreviewModal");
+                if (!modal) return;
+
+                const iconHtml = linkIcon
+                    ? `<img src="${linkIcon}" style="width: 48px; height: 48px; border-radius: 8px;" onerror="this.style.display='none'">`
+                    : `<div style="width: 48px; height: 48px; border-radius: 8px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--text-muted);">${(linkTitle||'?').charAt(0)}</div>`;
+
+                document.getElementById('preview-content').innerHTML = `
+                    <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px;">
+                        ${iconHtml}
+                        <div>
+                            <div style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">${linkTitle}</div>
+                            <div style="font-size: 12px; color: var(--text-muted);">${linkCategory || '未分类'}</div>
+                        </div>
+                    </div>
+                    <div style="background: var(--bg-input); border-radius: 8px; padding: 12px; margin-bottom: 16px; word-break: break-all;">
+                        <a href="${linkUrl}" target="_blank" style="color: var(--primary-color); text-decoration: none;">${linkUrl}</a>
+                    </div>
+                    <div style="display: flex; gap: 12px; font-size: 13px; color: var(--text-muted);">
+                        <span><i class="fas fa-mouse-pointer"></i> ${linkClicks || 0} 次点击</span>
+                    </div>
+                    <div style="margin-top: 20px; text-align: right;">
+                        <a href="${linkUrl}" target="_blank" class="login-btn" style="display: inline-block; text-decoration: none;">
+                            <i class="fas fa-external-link-alt"></i> 访问网站
+                        </a>
+                    </div>
+                `;
+                modal.style.display = "flex";
+            }
+
+            function closeLinkPreviewModal() {
+                const modal = document.getElementById("linkPreviewModal");
+                if (modal) modal.style.display = "none";
+            }
+
+            // --- Keyboard Shortcuts ---
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+K: Focus search
+                if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                    e.preventDefault();
+                    const searchInput = document.querySelector('input[name="search"]');
+                    if (searchInput) searchInput.focus();
+                }
+                // N: Quick add (when not in input)
+                if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+                    openAddLinkModal();
+                }
+            });
+
+            // --- Close export dropdown on outside click ---
+            document.addEventListener('click', function(e) {
+                const dropdown = document.getElementById('exportDropdown');
+                if (dropdown && !e.target.closest('#exportDropdown') && !e.target.closest('[onclick*="exportDropdown"]')) {
+                    dropdown.style.display = 'none';
+                }
+            });
+
+            // --- Load search categories ---
+            (async function loadSearchCategories() {
+                const select = document.getElementById('search-category');
+                if (!select) return;
+                try {
+                    const res = await fetch('/api/categories');
+                    const data = await res.json();
+                    if (data.success) {
+                        data.categories.forEach(cat => {
+                            const option = document.createElement('option');
+                            option.value = cat.id;
+                            option.textContent = cat.category;
+                            select.appendChild(option);
+                        });
+                    }
+                } catch (e) {
+                    console.error('加载搜索分类失败', e);
+                }
+            })();
 
             // 修改网址弹窗
             function openEditLinkModal(btn) {
@@ -1503,7 +1805,7 @@
                     document.querySelectorAll('.admin-menu-item').forEach(el => el.classList.remove('active'));
                     link.classList.add('active');
                     const mainContent = document.querySelector('.admin-main');
-                    mainContent.style.opacity = '0.6';
+                    Loading.show();
                     fetch(href)
                         .then(response => response.text())
                         .then(html => {
@@ -1511,8 +1813,8 @@
                             const doc = parser.parseFromString(html, 'text/html');
                             const newMain = doc.querySelector('.admin-main');
                             if (newMain) mainContent.innerHTML = newMain.innerHTML;
-                            mainContent.style.opacity = '1';
                             history.pushState(null, '', href);
+                            Loading.hide();
                         })
                         .catch(err => {
                             console.error('Navigation error:', err);
@@ -1575,8 +1877,8 @@
             });
 
             async function fetchAndRenderLinks(sort, page) {
+                Loading.show();
                 try {
-                    // 新增：获取当前 URL 的搜索参数
                     const urlParams = new URLSearchParams(window.location.search);
                     const search = urlParams.get('search') || '';
 
@@ -1593,14 +1895,16 @@
                     const selectAll = document.getElementById('selectAll');
                     if (!tbody) return;
 
-                    // 重绘表格行
                     tbody.innerHTML = (data.links || []).map(buildRowHtml).join('') || '';
 
-                    // 重置批量逻辑视觉状态
                     if (selectAll) selectAll.checked = false;
                     if (typeof updateBatchBtn === 'function') updateBatchBtn();
+                    Toast.success('排序完成');
                 } catch (e) {
                     console.error(e);
+                    Toast.error('排序失败');
+                } finally {
+                    Loading.hide();
                 }
             }
 
@@ -1651,6 +1955,14 @@
             `;
             }
         </script>
-</body>
+
+        <!-- Admin Common Utilities (Toast, Loading, Confirm) -->
+        <script src="/js/admin-common.js"></script>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-spinner"></div>
+        </div>
+    </body>
 
 </html>

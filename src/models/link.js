@@ -1,0 +1,115 @@
+const pool = require('../database/pool').createPool();
+
+const LIMIT = 10;
+
+async function paginateLinks(page, search) {
+    page = page || 1;
+    const offset = (page - 1) * LIMIT;
+
+    let whereClause = '';
+    let params = [];
+    if (search) {
+        whereClause = ' WHERE a.title LIKE ? OR c.category LIKE ? OR a.url LIKE ?';
+        params = ['%' + search + '%', '%' + search + '%', '%' + search + '%'];
+    }
+
+    const countSql = 'SELECT COUNT(*) as count FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id' + whereClause;
+    const [countRows] = await pool.query(countSql, params);
+    const totalCount = countRows[0].count;
+    const totalPages = Math.ceil(totalCount / LIMIT) || 1;
+
+    const linksSql = 'SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id' + whereClause + ' ORDER BY id DESC LIMIT ? OFFSET ?';
+    const [links] = await pool.query(linksSql, [...params, LIMIT, offset]);
+
+    return { links, totalCount, currentPage: page, totalPages };
+}
+
+async function getAll() {
+    const [rows] = await pool.query(
+        'SELECT a.id, a.title, a.url, a.icon, b.category, a.clicks, a.create_time, a.update_time, b.isRecommend FROM nav_links a LEFT JOIN nav_categories b ON a.category_id = b.id WHERE b.visibility = 1 ORDER BY b.sort_order ASC, a.clicks DESC, a.id ASC'
+    );
+    return rows;
+}
+
+async function add(title, url, icon, categoryId) {
+    await pool.execute(
+        'INSERT INTO nav_links (title, url, icon, category_id) VALUES (?, ?, ?, ?)',
+        [title, url, icon || '', categoryId || null]
+    );
+}
+
+async function update(id, title, url, icon, categoryId) {
+    await pool.execute(
+        'UPDATE nav_links SET title = ?, url = ?, icon = ?, category_id = ? WHERE id = ?',
+        [title, url, icon || '', categoryId || null, id]
+    );
+}
+
+async function getById(id) {
+    const [rows] = await pool.query('SELECT * FROM nav_links WHERE id = ?', [id]);
+    return rows[0] || null;
+}
+
+async function getByIds(ids) {
+    if (!ids.length) return [];
+    const placeholders = ids.map(() => '?').join(',');
+    const [rows] = await pool.query(
+        'SELECT id, title, icon FROM nav_links WHERE id IN (' + placeholders + ')', ids
+    );
+    return rows;
+}
+
+async function deleteById(id) {
+    await pool.execute('DELETE FROM nav_links WHERE id = ?', [id]);
+}
+
+async function deleteByIds(ids) {
+    if (!ids.length) return;
+    const placeholders = ids.map(() => '?').join(',');
+    await pool.execute('DELETE FROM nav_links WHERE id IN (' + placeholders + ')', ids);
+}
+
+async function clickById(id) {
+    const [rows] = await pool.query('SELECT url FROM nav_links WHERE id = ?', [id]);
+    if (!rows.length || !rows[0].url) return null;
+
+    let targetUrl = rows[0].url;
+    if (!targetUrl.match(/^https?:\/\//i)) targetUrl = 'http://' + targetUrl;
+    return targetUrl;
+}
+
+async function incrementClicks(id) {
+    await pool.execute('UPDATE nav_links SET clicks = clicks + 1 WHERE id = ?', [id]);
+}
+
+async function getWithoutIcon() {
+    const [rows] = await pool.query("SELECT id, url FROM nav_links WHERE icon IS NULL OR icon = ''");
+    return rows;
+}
+
+async function setIcon(id, iconPath) {
+    await pool.execute('UPDATE nav_links SET icon = ? WHERE id = ?', [iconPath, id]);
+}
+
+async function exportAll() {
+    const [rows] = await pool.query(
+        'SELECT c.category, a.title, a.url, a.icon FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id ORDER BY a.id DESC'
+    );
+    return rows;
+}
+
+module.exports = {
+    paginateLinks,
+    getAll,
+    add,
+    update,
+    getById,
+    getByIds,
+    deleteById,
+    deleteByIds,
+    clickById,
+    incrementClicks,
+    getWithoutIcon,
+    setIcon,
+    exportAll,
+};

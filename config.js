@@ -1,14 +1,14 @@
 module.exports = {
     server: {
-        port: parseInt(process.env.PORT || '3000', 10),
-        sessionSecret: process.env.SESSION_SECRET ||
+        port: 3000,
+        sessionSecret: 'ENC(d46fd06dc002d259a92ae6aa809b6cc6a77678600fca744bae112dd105986187)',
     },
     mysql: {
-        host: process.env.DB_HOST,
-        port: parseInt(process.env.DB_PORT || '3306', 10),
-        user: process.env.DB_USER || 'mynav',
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
+        host: 'localhost',
+        port: 3306,
+        user: 'ENC(b9d40ec765d3666d5d7a51de04eef6146166625fa8d3dc94f03e5292f31cb881)',
+        password: 'ENC(f1bb4b352de4da8b6172c9da51e2280dfbae973953470402562fa3f9691e5d22)',
+        database: 'mynav',
         pool: {
             waitForConnections: true,
             connectionLimit: 10,
@@ -20,15 +20,15 @@ module.exports = {
         }
     },
     upload: {
-        dest: process.env.UPLOAD_DIR || 'uploads/',
+        dest: 'uploads/',
         limits: {
-            fileSize: parseInt(process.env.UPLOAD_MAX_BYTES || String(2 * 1024 * 1024), 10)
+            fileSize: 2 * 1024 * 1024
         }
     },
     upload_icon: {
-        dest: process.env.UPLOAD_ICON_DIR || 'public/icons/',
+        dest: 'public/icons/',
         limits: {
-            fileSize: parseInt(process.env.UPLOAD_ICON_MAX_BYTES || String(5 * 1024 * 1024), 10)
+            fileSize: 5 * 1024 * 1024
         }
     }
 };
