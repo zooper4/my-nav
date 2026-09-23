@@ -648,8 +648,8 @@ body:has(.sidebar.collapsed) .container,
 .container form select {
     width: 100%;
     padding: 12px 16px;
-    background: #f8fafc;
-    /* Very light gray input bg */
+    background: var(--bg-input);
+    /* Dark input bg matching theme */
     border: 1px solid var(--border-color);
     border-radius: 8px;
     color: var(--text-main);
@@ -659,14 +659,30 @@ body:has(.sidebar.collapsed) .container,
     transition: 0.2s;
     margin-bottom: 20px;
     font-family: inherit;
+    caret-color: var(--text-main);
+    color-scheme: dark;
+    /* native select dropdown + autofill in dark */
+}
+
+.container form input:-webkit-autofill,
+.container form textarea:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+    -webkit-text-fill-color: var(--text-main);
+    caret-color: var(--text-main);
+}
+
+.container form input::placeholder,
+.container form textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
 }
 
 .container form input:focus,
 .container form textarea:focus,
 .container form select:focus {
-    background: #fff;
+    background: var(--bg-input);
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
 }
 
 .container form button[type="submit"] {
