@@ -1,8 +1,7 @@
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const config = require('../../configManager');
 const linkModel = require('../models/link');
+const { fetchFavicon, saveIcon, isPrivateHost } = require('./favicon');
 
 // In-memory task registry
 const tasks = new Map();
@@ -171,32 +170,16 @@ async function runIconFetchTask(taskId, options) {
                         return null;
                     }
 
-                    const favUrl = row.url.startsWith('http') ? row.url : 'http://' + row.url;
-                    const m = favUrl.match(/^https?:\/\/[^\/]+/i);
-                    if (!m) return null;
-
-                    const iconUrl = m[0] + '/favicon.ico';
-                    const host = m[0];
-
                     try {
-                        const response = await fetch(iconUrl, { timeout: 5000 });
-                        if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) {
-                            return { status: 'skip', title: row.title, host };
+                        const icon = await fetchFavicon(row.url);
+                        if (!icon) {
+                            return { status: 'fail', title: row.title, host: row.url };
                         }
-                        const buffer = await response.arrayBuffer();
-                        if (buffer.byteLength > 102400) {
-                            return { status: 'skip', title: row.title, host };
-                        }
-
-                        const filename = crypto.randomBytes(16).toString('hex') + '.ico';
-                        const filepath = path.join('public', 'icons', filename);
-                        await fs.promises.writeFile(filepath, Buffer.from(buffer));
-
-                        const iconPath = '/icons/' + filename;
+                        const iconPath = saveIcon(icon.buffer, icon.ext);
                         await linkModel.setIcon(row.id, iconPath);
-                        return { status: 'ok', title: row.title, host };
+                        return { status: 'ok', title: row.title, host: new URL(icon.source).hostname };
                     } catch {
-                        return { status: 'fail', title: row.title, host };
+                        return { status: 'fail', title: row.title, host: row.url };
                     }
                 })
             );
