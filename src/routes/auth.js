@@ -3,7 +3,7 @@ const router = express.Router();
 const { sanitizeStr, sanitizeUrl, isValidUrl } = require('../utils/security');
 const { generateCaptcha, getClientIp } = require('../utils/crypto');
 const userModel = require('../models/user');
-const logModel = require('../models/log');
+const { logLoginSuccess, logLoginFailure, logLogout, logSelfReset } = require('../middleware/logMiddleware');
 
 router.get('/login', (req, res) => {
     const captcha = generateCaptcha();
@@ -41,22 +41,28 @@ router.post('/login', async (req, res) => {
 
     try {
         const user = await userModel.getByUsername(username);
-        if (!user) return respondError('用户名或密码错误');
+        if (!user) {
+            logLoginFailure(req, username, '用户不存在');
+            return respondError('用户名或密码错误');
+        }
 
         const isValid = await userModel.verifyPassword(user, clientHash);
-        if (!isValid) return respondError('用户名或密码错误');
+        if (!isValid) {
+            logLoginFailure(req, username, '密码错误');
+            return respondError('用户名或密码错误');
+        }
 
         req.session.user = { id: user.id, username: user.username };
         req.session.lastActivity = Date.now();
         delete req.session.captcha;
 
-        const ip = getClientIp(req);
-        logModel.write(user.id, user.username, 'LOGIN', '用户登录成功', ip);
-
-        if (isJson) {
-            return res.json({ success: true, redirectUrl: '/admin' });
-        }
-        res.redirect('/admin');
+        // Auto-log login success
+        logLoginSuccess(req, null, () => {
+            if (isJson) {
+                return res.json({ success: true, redirectUrl: '/admin' });
+            }
+            res.redirect('/admin');
+        });
     } catch (err) {
         console.error('Login Error:', err);
         return respondError('服务器内部错误');
@@ -81,8 +87,7 @@ router.post('/login/reset', async (req, res) => {
         }
 
         await userModel.resetToDefault(username);
-        const ip = getClientIp(req);
-        logModel.write(user.id, user.username, 'RESET_PASSWORD', '登录页重置密码: ' + username, ip);
+        logSelfReset(req, username);
 
         delete req.session.captcha;
         res.json({ success: true, message: '密码已重置，请联系管理员获取新密码！' });
@@ -93,6 +98,7 @@ router.post('/login/reset', async (req, res) => {
 });
 
 router.get('/logout', (req, res) => {
+    logLogout(req);
     req.session.destroy();
     res.redirect('/');
 });

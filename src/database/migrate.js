@@ -21,7 +21,8 @@ async function migrate(pool) {
             try {
                 await pool.query(trimmed);
             } catch (err) {
-                if (err.code === 'ER_DUP_FIELDNAME' || err.code === 'ER_TABLE_EXISTS_ERROR') {
+                if (err.code === 'ER_DUP_FIELDNAME' || err.code === 'ER_TABLE_EXISTS_ERROR'
+                    || err.code === 'ER_DUP_KEYNAME' || err.code === 'ER_WRONG_SUB_KEY') {
                     continue;
                 }
                 throw err;

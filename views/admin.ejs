@@ -1024,35 +1024,75 @@
                                                     <div class="admin-header">
                                                         <h2>操作日志</h2>
                                                     </div>
+
+                                                    <!-- Filter Bar -->
+                                                    <div class="admin-card" style="padding: 16px; margin-bottom: 16px;">
+                                                        <form action="/admin/logs" method="GET" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                                                <label style="font-size: 12px; color: var(--text-muted);">操作用户</label>
+                                                                <select name="username" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px; min-width: 120px;">
+                                                                    <option value="">全部用户</option>
+                                                                    <% (typeof users !== 'undefined' ? users : []).forEach(u => { %>
+                                                                        <option value="<%= u %>" <%= filterUsername === u ? 'selected' : '' %>><%= u %></option>
+                                                                    <% }) %>
+                                                                </select>
+                                                            </div>
+                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                                                <label style="font-size: 12px; color: var(--text-muted);">动作类型</label>
+                                                                <select name="action" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px; min-width: 140px;">
+                                                                    <option value="">全部动作</option>
+                                                                    <% (typeof actions !== 'undefined' ? actions : []).forEach(a => { %>
+                                                                        <option value="<%= a %>" <%= filterAction === a ? 'selected' : '' %>><%= a %></option>
+                                                                    <% }) %>
+                                                                </select>
+                                                            </div>
+                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                                                <label style="font-size: 12px; color: var(--text-muted);">开始日期</label>
+                                                                <input type="date" name="startDate" value="<%= filterStartDate %>" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px;">
+                                                            </div>
+                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                                                <label style="font-size: 12px; color: var(--text-muted);">结束日期</label>
+                                                                <input type="date" name="endDate" value="<%= filterEndDate %>" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px;">
+                                                            </div>
+                                                            <button type="submit" class="login-btn btn-secondary" style="width: auto; padding: 8px 14px; margin: 0; font-size: 13px;">
+                                                                <i class="fas fa-search"></i> 筛选
+                                                            </button>
+                                                            <a href="/admin/logs" class="login-btn btn-secondary" style="width: auto; padding: 8px 14px; margin: 0; font-size: 13px;">
+                                                                <i class="fas fa-times"></i> 清除
+                                                            </a>
+                                                        </form>
+                                                    </div>
+
                                                     <div class="admin-card" style="padding: 0; overflow: hidden;">
                                                         <table class="admin-table">
                                                             <thead>
                                                                 <tr>
-                                                                    <th style="width: 80px;">ID</th>
-                                                                    <th style="width: 120px;">操作用户</th>
-                                                                    <th style="width: 120px;">动作类型</th>
+                                                                    <th style="width: 70px;">ID</th>
+                                                                    <th style="width: 100px;">操作用户</th>
+                                                                    <th style="width: 130px;">动作类型</th>
+                                                                    <th style="width: 70px;">等级</th>
                                                                     <th>操作详情</th>
-                                                                    <th style="width: 120px;">IP地址</th>
-                                                                    <th style="width: 180px;">操作时间</th>
+                                                                    <th style="width: 110px;">IP地址</th>
+                                                                    <th style="width: 170px;">操作时间</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
                                                                 <% logs.forEach(log=> { %>
                                                                     <tr>
-                                                                        <td class="text-muted">#<%= log.id %>
-                                                                        </td>
+                                                                        <td class="text-muted">#<%= log.id %></td>
+                                                                        <td><span style="font-weight: 500;"><%= log.username %></span></td>
+                                                                        <td><span class="status-badge"><%= log.action %></span></td>
                                                                         <td>
-                                                                            <span style="font-weight: 500;">
-                                                                                <%= log.username %>
+                                                                            <% const level = log.level || 'info'; %>
+                                                                            <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase;
+                                                                                <%= level === 'error' ? 'background: rgba(239,68,68,0.15); color: #ef4444;' :
+                                                                                  level === 'warn' ? 'background: rgba(245,158,11,0.15); color: #f59e0b;' :
+                                                                                  'background: rgba(34,197,94,0.15); color: #22c55e;' %>">
+                                                                                <%= level %>
                                                                             </span>
                                                                         </td>
-                                                                        <td><span class="status-badge">
-                                                                                <%= log.action %>
-                                                                            </span></td>
-                                                                        <td
-                                                                            style="font-size: 13px; color: var(--text-color);">
-                                                                            <div
-                                                                                style="max-height: 60px; overflow-y: auto; word-break: break-all;">
+                                                                        <td style="font-size: 13px; color: var(--text-color);">
+                                                                            <div style="max-height: 60px; overflow-y: auto; word-break: break-all;">
                                                                                 <%= log.details %>
                                                                             </div>
                                                                         </td>
@@ -1066,8 +1106,7 @@
                                                                     <% }) %>
                                                                         <% if (logs.length===0) { %>
                                                                             <tr>
-                                                                                <td colspan="6"
-                                                                                    style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                                                                <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
                                                                                     暂无日志记录</td>
                                                                             </tr>
                                                                             <% } %>
@@ -1076,38 +1115,33 @@
                                                         <!-- 日志管理：分页控件 -->
                                                         <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
                                                             <div class="pagination-container">
-                                                                <a href="<%= currentPath %>?page=1"
+                                                                <%
+                                                                    const logQs = new URLSearchParams();
+                                                                    if (filterUsername) logQs.set('username', filterUsername);
+                                                                    if (filterAction) logQs.set('action', filterAction);
+                                                                    if (filterStartDate) logQs.set('startDate', filterStartDate);
+                                                                    if (filterEndDate) logQs.set('endDate', filterEndDate);
+                                                                    const logFilterQs = logQs.toString();
+                                                                %>
+                                                                <a href="<%= currentPath %>?page=1<%= logFilterQs ? '&' + logFilterQs : '' %>"
                                                                     class="login-btn btn-secondary"
                                                                     style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
+                                                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %><%= logFilterQs ? '&' + logFilterQs : '' %>"
                                                                     class="login-btn btn-secondary"
                                                                     style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
 
-                                                                <span
-                                                                    style="font-size: 14px; color: var(--text-muted);">
+                                                                <span style="font-size: 14px; color: var(--text-muted);">
                                                                     第 <%= currentPage %> / <%= totalPages %> 页
                                                                 </span>
 
-                                                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
+                                                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %><%= logFilterQs ? '&' + logFilterQs : '' %>"
                                                                     class="login-btn btn-secondary"
                                                                     style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                                                <a href="<%= currentPath %>?page=<%= totalPages %>"
+                                                                <a href="<%= currentPath %>?page=<%= totalPages %><%= logFilterQs ? '&' + logFilterQs : '' %>"
                                                                     class="login-btn btn-secondary"
                                                                     style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-
-                                                                <!-- <div
-                                                                style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                                                <input type="number" id="jumpPageInput_logs" min="1"
-                                                                    max="<%= totalPages %>"
-                                                                    style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
-                                                                    placeholder="页码">
-                                                                <button
-                                                                    onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_logs')"
-                                                                    class="login-btn btn-secondary"
-                                                                    style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
-                                                            </div> -->
-                                                            </div>
-                                                            <% } %>
+                                                                </div>
+                                                                <% } %>
                                                     </div>
                                                     <% } %>
 
