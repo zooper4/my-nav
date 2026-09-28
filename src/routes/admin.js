@@ -53,6 +53,44 @@ async function removeIconFile(iconPath) {
     }
 }
 
+// SPA partial 渲染：X-Partial: 1 时只返回内容区片段，否则返回完整页面
+function renderAdmin(req, res, data) {
+    if (req.headers['x-partial'] === '1') {
+        return res.render('partials/admin-content', data);
+    }
+    return res.render('admin', data);
+}
+
+// AJAX 请求判定（SPA 表单提交）
+function isAjax(req) {
+    return req.headers['x-partial'] === '1' || req.headers['x-requested-with'] === 'XMLHttpRequest';
+}
+
+// 成功：AJAX 返回 JSON，普通表单 302
+function redirectOrJson(req, res, redirectTo, message) {
+    if (isAjax(req)) {
+        return res.json({ success: true, redirect: redirectTo, message: message || '' });
+    }
+    return res.redirect(redirectTo);
+}
+
+// 业务失败：AJAX 返回 400 JSON，普通表单返回 alert 脚本
+function failOrJson(req, res, message, fallback) {
+    if (isAjax(req)) {
+        return res.status(400).json({ success: false, message });
+    }
+    const go = fallback ? `window.location.href=${JSON.stringify(fallback)};` : 'history.back();';
+    return res.send(`<script>alert(${JSON.stringify(message)});${go}</script>`);
+}
+
+// GET 页面错误：partial 返回 500 纯文本，整页返回 alert 脚本
+function pageError(req, res, message, fallback) {
+    if (req.headers['x-partial'] === '1') {
+        return res.status(500).send(message);
+    }
+    return res.send(`<script>alert(${JSON.stringify(message)});window.location.href=${JSON.stringify(fallback)};</script>`);
+}
+
 function paginationParams(currentPath, page, total, extraParams) {
     const qp = extraParams || '';
     return {
@@ -75,13 +113,13 @@ router.get('/admin/dashboard', requireLogin, async (req, res) => {
         const duration = Date.now() - start;
         console.log(`[Admin] 仪表盘加载 (${duration}ms) - ${stats.totalLinks} 链接, ${stats.totalClicks} 点击`);
         
-        res.render('admin', {
+        renderAdmin(req, res, {
             dashboard: stats,
             currentPath: '/admin/dashboard',
         });
     } catch (err) {
         console.error(`[Admin] 仪表盘错误: ${err.message}`);
-        res.send('<script>Toast.error("仪表盘加载失败！请稍后重试"); window.location.href="/admin";</script>');
+        pageError(req, res, '仪表盘加载失败！请稍后重试', '/admin');
     }
 });
 
@@ -90,27 +128,29 @@ router.get('/admin', requireLogin, async (req, res) => {
     try {
         const page = parseInt(req.query.page, 10) || 1;
         const search = req.query.search || '';
+        const sort = ['id_desc', 'clicks_asc', 'clicks_desc'].includes(req.query.sort) ? req.query.sort : 'id_desc';
 
-        const result = await linkModel.paginateLinks(page, search);
+        const result = await linkModel.paginateLinks(page, search, sort);
         console.log(`[Admin] 网址列表: 第${page}页, ${result.links.length} 条${search ? `, 搜索: ${search}` : ''}`);
 
         const queryParams = new URLSearchParams();
         if (search) queryParams.set('search', search);
+        if (sort !== 'id_desc') queryParams.set('sort', sort);
         const qs = queryParams.toString();
         const keepParams = qs ? `&${qs}` : '';
 
-        res.render('admin', {
+        renderAdmin(req, res, {
             links: result.links,
             currentPath: '/admin',
             currentPage: result.currentPage,
             totalPages: result.totalPages,
-            sort: 'id_desc',
+            sort,
             search,
             keepParams,
         });
     } catch (err) {
         console.error(`[Admin] 网址列表错误: ${err.message}`);
-        res.send('<script>alert("后台管理加载失败！请稍后重试"); window.location.href="/admin";</script>');
+        pageError(req, res, '后台管理加载失败！请稍后重试', '/admin');
     }
 });
 
@@ -124,7 +164,7 @@ router.post('/admin/addLink', requireLogin, uploadIcon.single('icon'), async (re
 
         if (!isValidUrl(url)) {
             console.log(`[Admin] 添加链接失败: URL 无效 (${url})`);
-            return res.send('<script>alert("URL 格式不安全");history.back();</script>');
+            return failOrJson(req, res, 'URL 格式不安全');
         }
 
         let finalIcon = '';
@@ -133,17 +173,17 @@ router.post('/admin/addLink', requireLogin, uploadIcon.single('icon'), async (re
                 finalIcon = await processIconFile(req.file);
             } catch (e) {
                 console.error(`[Admin] 图标上传失败: ${e.message}`);
-                return res.send('<script>alert("图标上传失败");history.back();</script>');
+                return failOrJson(req, res, '图标上传失败');
             }
         }
 
         await linkModel.add(title, url, finalIcon, category_id);
         console.log(`[Admin] 添加链接: ${title} -> ${url}${category_id ? ` [分类${category_id}]` : ''}`);
         log(req, 'ADD_LINK', `添加网址: ${title} (${url})`, Levels.INFO);
-        res.redirect('/admin');
+        redirectOrJson(req, res, '/admin', '网址添加成功');
     } catch (err) {
         console.error(`[Admin] 添加链接异常: ${err.message}`);
-        res.send('<script>alert("添加失败，服务器错误");history.back();</script>');
+        failOrJson(req, res, '添加失败，服务器错误');
     }
 });
 
@@ -151,7 +191,7 @@ router.post('/admin/addLink', requireLogin, uploadIcon.single('icon'), async (re
 router.post('/admin/updateLink/:id', requireLogin, uploadIcon.single('icon'), async (req, res) => {
     try {
         const idNum = parseInt(req.params.id, 10);
-        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
+        if (!Number.isFinite(idNum) || idNum <= 0) return redirectOrJson(req, res, '/admin');
 
         let { title, url, category_id } = req.body;
         title = sanitizeStr(title, 50);
@@ -160,7 +200,7 @@ router.post('/admin/updateLink/:id', requireLogin, uploadIcon.single('icon'), as
 
         if (!isValidUrl(url)) {
             console.log(`[Admin] 更新链接失败: URL 无效 (${url})`);
-            return res.send('<script>alert("URL 格式不安全");history.back();</script>');
+            return failOrJson(req, res, 'URL 格式不安全');
         }
 
         const link = await linkModel.getById(idNum);
@@ -175,17 +215,17 @@ router.post('/admin/updateLink/:id', requireLogin, uploadIcon.single('icon'), as
                 }
             } catch (e) {
                 console.error(`[Admin] 图标上传失败: ${e.message}`);
-                return res.send('<script>alert("图标上传失败");history.back();</script>');
+                return failOrJson(req, res, '图标上传失败');
             }
         }
 
         await linkModel.update(idNum, title, url, finalIcon, category_id);
         console.log(`[Admin] 更新链接: ID${idNum} ${link?.title || '?'} -> ${title}`);
         log(req, 'UPDATE_LINK', `更新网址 ID:${idNum}: ${title}`, Levels.INFO);
-        res.redirect('/admin');
+        redirectOrJson(req, res, '/admin', '网址更新成功');
     } catch (err) {
         console.error(`[Admin] 更新链接异常: ${err.message}`);
-        res.send('<script>alert("更新失败，服务器错误");history.back();</script>');
+        failOrJson(req, res, '更新失败，服务器错误');
     }
 });
 
@@ -193,7 +233,7 @@ router.post('/admin/updateLink/:id', requireLogin, uploadIcon.single('icon'), as
 router.post('/admin/deleteLink', requireLogin, async (req, res) => {
     try {
         const idNum = parseInt(req.body.id, 10);
-        if (!Number.isFinite(idNum) || idNum <= 0) return res.redirect('/admin');
+        if (!Number.isFinite(idNum) || idNum <= 0) return redirectOrJson(req, res, '/admin');
 
         const link = await linkModel.getById(idNum);
         const title = link ? link.title : `Unknown ID:${idNum}`;
@@ -206,10 +246,10 @@ router.post('/admin/deleteLink', requireLogin, async (req, res) => {
 
         console.log(`[Admin] 删除链接: ID${idNum} ${title}`);
         log(req, 'DELETE_LINK', `删除网址 ID:${idNum} (${title})`, Levels.WARN);
-        res.redirect('/admin');
+        redirectOrJson(req, res, '/admin', '网址已删除');
     } catch (err) {
         console.error(`[Admin] 删除链接异常: ${err.message}`);
-        res.redirect('/admin');
+        failOrJson(req, res, '删除失败，服务器错误', '/admin');
     }
 });
 
@@ -285,7 +325,7 @@ router.get('/admin/category', requireLogin, async (req, res) => {
         const result = await categoryModel.paginate(page);
         console.log(`[Admin] 分类列表: 第${page}页, ${result.categories.length} 个分类`);
 
-        res.render('admin', {
+        renderAdmin(req, res, {
             categories: result.categories,
             currentPath: '/admin/category',
             currentPage: result.currentPage,
@@ -293,7 +333,7 @@ router.get('/admin/category', requireLogin, async (req, res) => {
         });
     } catch (err) {
         console.error(`[Admin] 分类列表错误: ${err.message}`);
-        res.send('<script>alert("分类页面加载失败！请稍后重试"); window.location.href="/admin/category";</script>');
+        pageError(req, res, '分类页面加载失败！请稍后重试', '/admin/category');
     }
 });
 
@@ -311,10 +351,10 @@ router.post('/admin/category/add', requireLogin, async (req, res) => {
             console.log(`[Admin] 添加分类: ${category} (推荐: ${isRec})`);
             log(req, 'ADD_CATEGORY', `添加分类: ${category}, 推荐: ${isRec}`, Levels.INFO);
         }
-        res.redirect('/admin/category');
+        redirectOrJson(req, res, '/admin/category', '分类添加成功');
     } catch (err) {
         console.error(`[Admin] 添加分类异常: ${err.message}`);
-        res.send('<script>alert("添加分类失败，已存在相同分类名！"); window.location.href="/admin/category";</script>');
+        failOrJson(req, res, '添加分类失败，已存在相同分类名！', '/admin/category');
     }
 });
 
@@ -332,43 +372,43 @@ router.post('/admin/updateCategory/:id', requireLogin, async (req, res) => {
             const cat = await categoryModel.getById(id);
             if (!cat) {
                 console.log(`[Admin] 更新分类失败: ID${id} 不存在`);
-                return res.send('<script>alert("分类不存在或已被删除！"); window.location.href="/admin/category";</script>');
+                return failOrJson(req, res, '分类不存在或已被删除！', '/admin/category');
             }
             await categoryModel.update(id, category, visibility, description, sortOrder, isRec);
             console.log(`[Admin] 更新分类: ID${id} ${cat.category} -> ${category}`);
             log(req, 'UPDATE_CATEGORY', `更新分类: ${cat.category} -> ${category}, 推荐: ${isRec}`, Levels.INFO);
         }
-        res.redirect('/admin/category');
+        redirectOrJson(req, res, '/admin/category', '分类更新成功');
     } catch (err) {
         console.error(`[Admin] 更新分类异常: ${err.message}`);
-        res.send('<script>alert("更新分类失败，可能存在相同分类名！"); window.location.href="/admin/category";</script>');
+        failOrJson(req, res, '更新分类失败，可能存在相同分类名！', '/admin/category');
     }
 });
 
 router.post('/admin/category/delete', requireLogin, requireSuperAdmin, async (req, res) => {
     try {
         const id = parseInt(req.body.id, 10);
-        if (!id) return res.redirect('/admin/category');
+        if (!id) return redirectOrJson(req, res, '/admin/category');
 
         const cat = await categoryModel.getById(id);
         if (!cat) {
             console.log(`[Admin] 删除分类失败: ID${id} 不存在`);
-            return res.send('<script>alert("分类不存在或已被删除！"); window.location.href="/admin/category";</script>');
+            return failOrJson(req, res, '分类不存在或已被删除！', '/admin/category');
         }
 
         const hasLinks = await categoryModel.hasLinks(id);
         if (hasLinks) {
             console.log(`[Admin] 删除分类失败: ${cat.category} 下有链接`);
-            return res.send('<script>alert("该分类下存在网址，无法删除！"); window.location.href="/admin/category";</script>');
+            return failOrJson(req, res, '该分类下存在网址，无法删除！', '/admin/category');
         }
 
         await categoryModel.deleteById(id);
         console.log(`[Admin] 删除分类: ${cat.category}`);
         log(req, 'DELETE_CATEGORY', `删除分类: ${cat.category}`, Levels.WARN);
-        res.redirect('/admin/category');
+        redirectOrJson(req, res, '/admin/category', '分类已删除');
     } catch (err) {
         console.error(`[Admin] 删除分类异常: ${err.message}`);
-        res.send('<script>alert("删除分类失败！请稍后重试"); window.location.href="/admin/category";</script>');
+        failOrJson(req, res, '删除分类失败！请稍后重试', '/admin/category');
     }
 });
 
@@ -379,7 +419,7 @@ router.get('/admin/requests', requireLogin, async (req, res) => {
         const result = await linkReqModel.paginate(page);
         console.log(`[Admin] 收录申请: 第${page}页, ${result.requests.length} 条申请`);
 
-        res.render('admin', {
+        renderAdmin(req, res, {
             requests: result.requests,
             currentPath: '/admin/requests',
             currentPage: result.currentPage,
@@ -387,7 +427,7 @@ router.get('/admin/requests', requireLogin, async (req, res) => {
         });
     } catch (err) {
         console.error(`[Admin] 收录申请错误: ${err.message}`);
-        res.send('<script>alert("请求页面加载失败！请稍后重试"); window.location.href="/admin/requests";</script>');
+        pageError(req, res, '请求页面加载失败！请稍后重试', '/admin/requests');
     }
 });
 
@@ -395,13 +435,13 @@ router.post('/admin/requests/handle', requireLogin, async (req, res) => {
     try {
         const { id, action } = req.body;
         const reqId = parseInt(id, 10);
-        if (!reqId) return res.redirect('/admin/requests');
+        if (!reqId) return redirectOrJson(req, res, '/admin/requests');
 
         if (action === 'approve') {
             const row = await linkReqModel.getById(reqId);
             if (!row) {
                 console.log(`[Admin] 处理申请失败: ID${reqId} 不存在`);
-                return res.redirect('/admin/requests');
+                return failOrJson(req, res, '申请不存在或已被处理', '/admin/requests');
             }
             await linkReqModel.approve(reqId);
             console.log(`[Admin] 通过申请: ${row.title} (${row.url})`);
@@ -413,10 +453,10 @@ router.post('/admin/requests/handle', requireLogin, async (req, res) => {
             console.log(`[Admin] 拒绝申请: ${info}`);
             log(req, 'REJECT_REQUEST', `拒绝收录申请: ${info}`, Levels.INFO);
         }
-        res.redirect('/admin/requests');
+        redirectOrJson(req, res, '/admin/requests', '申请已处理');
     } catch (err) {
         console.error(`[Admin] 处理申请异常: ${err.message}`);
-        res.send('<script>alert("处理申请失败！请稍后重试"); window.location.href="/admin/requests";</script>');
+        failOrJson(req, res, '处理申请失败！请稍后重试', '/admin/requests');
     }
 });
 
@@ -427,7 +467,7 @@ router.get('/admin/users', requireLogin, requireSuperAdmin, async (req, res) => 
         const result = await userController.paginate(page);
         console.log(`[Admin] 用户列表: 第${page}页, ${result.users.length} 个用户`);
 
-        res.render('admin', {
+        renderAdmin(req, res, {
             users: result.users,
             currentPath: '/admin/users',
             currentPage: result.currentPage,
@@ -435,7 +475,7 @@ router.get('/admin/users', requireLogin, requireSuperAdmin, async (req, res) => 
         });
     } catch (err) {
         console.error(`[Admin] 用户列表错误: ${err.message}`);
-        res.send('<script>alert("用户管理加载失败！请稍后重试"); window.location.href="/admin/users";</script>');
+        pageError(req, res, '用户管理加载失败！请稍后重试', '/admin/users');
     }
 });
 
@@ -448,16 +488,16 @@ router.post('/admin/users/add', requireLogin, requireSuperAdmin, async (req, res
             const existing = await userController.getByUsername(username);
             if (existing) {
                 console.log(`[Admin] 添加用户失败: ${username} 已存在`);
-                return res.send('<script>alert("用户名已存在，请不要重复添加！"); window.location.href="/admin/users";</script>');
+                return failOrJson(req, res, '用户名已存在，请不要重复添加！', '/admin/users');
             }
             await userController.add(username, password);
             console.log(`[Admin] 添加用户: ${username}`);
             log(req, 'ADD_USER', `添加管理员: ${username}`, Levels.WARN);
         }
-        res.redirect('/admin/users');
+        redirectOrJson(req, res, '/admin/users', '用户添加成功');
     } catch (err) {
         console.error(`[Admin] 添加用户异常: ${err.message}`);
-        res.send('<script>alert("添加用户失败！请稍后重试"); window.location.href="/admin/users";</script>');
+        failOrJson(req, res, '添加用户失败！请稍后重试', '/admin/users');
     }
 });
 
@@ -471,10 +511,10 @@ router.post('/admin/users/delete', requireLogin, requireSuperAdmin, async (req, 
             console.log(`[Admin] 删除用户: ID${id} ${targetName}`);
             log(req, 'DELETE_USER', `删除管理员: ${targetName}`, Levels.WARN);
         }
-        res.redirect('/admin/users');
+        redirectOrJson(req, res, '/admin/users', '操作完成');
     } catch (err) {
         console.error(`[Admin] 删除用户异常: ${err.message}`);
-        res.send('<script>alert("删除用户失败！请稍后重试"); window.location.href="/admin/users";</script>');
+        failOrJson(req, res, '删除用户失败！请稍后重试', '/admin/users');
     }
 });
 
@@ -498,7 +538,7 @@ router.post('/admin/users/reset-password', requireLogin, requireSuperAdmin, asyn
 // --- 修改密码 (any logged in user) ---
 router.get('/admin/password', requireLogin, (req, res) => {
     console.log(`[Admin] 访问修改密码页面`);
-    res.render('admin', { showChangePassword: true, currentPath: '/admin/password' });
+    renderAdmin(req, res, { showChangePassword: true, currentPath: '/admin/password' });
 });
 
 router.post('/admin/password', requireLogin, async (req, res) => {
@@ -543,7 +583,7 @@ router.get('/admin/logs', requireLogin, requireSuperAdmin, async (req, res) => {
             logModel.getUsers(),
         ]);
 
-        res.render('admin', {
+        renderAdmin(req, res, {
             logs: result.logs,
             actions,
             users,
@@ -557,7 +597,7 @@ router.get('/admin/logs', requireLogin, requireSuperAdmin, async (req, res) => {
         });
     } catch (err) {
         console.error(`[Admin] 操作日志错误: ${err.message}`);
-        res.send('<script>alert("日志加载失败！请稍后重试"); window.location.href="/admin/logs";</script>');
+        pageError(req, res, '日志加载失败！请稍后重试', '/admin/logs');
     }
 });
 
@@ -565,7 +605,7 @@ router.get('/admin/logs', requireLogin, requireSuperAdmin, async (req, res) => {
 router.post('/admin/import-txt', requireLogin, upload.single('file'), async (req, res) => {
     if (!req.file) {
         console.log(`[Admin] TXT导入失败: 未选择文件`);
-        return res.send('<script>alert("请选择文件");history.back();</script>');
+        return failOrJson(req, res, '请选择文件');
     }
 
     const cleanup = () => {
@@ -603,11 +643,11 @@ router.post('/admin/import-txt', requireLogin, upload.single('file'), async (req
         cleanup();
         console.log(`[Admin] TXT导入完成: ${count} 条成功, ${skipped} 条跳过`);
         log(req, 'IMPORT_TXT', `TXT批量导入数据 ${count} 条`, Levels.INFO);
-        res.send(`<script>alert("成功导入 ${count} 条数据"); location.href="/admin";</script>`);
+        redirectOrJson(req, res, '/admin', `成功导入 ${count} 条数据`);
     } catch (e) {
         console.error(`[Admin] TXT导入异常: ${e.message}`);
         cleanup();
-        res.send(`<script>alert("导入失败: ${e.message}"); history.back();</script>`);
+        failOrJson(req, res, `导入失败: ${e.message}`);
     }
 });
 
@@ -615,7 +655,7 @@ router.post('/admin/import-txt', requireLogin, upload.single('file'), async (req
 router.post('/admin/import-bookmarks', requireLogin, upload.single('file'), async (req, res) => {
     if (!req.file) {
         console.log(`[Admin] 书签导入失败: 未选择文件`);
-        return res.send('<script>alert("请选择文件");history.back();</script>');
+        return failOrJson(req, res, '请选择文件');
     }
 
     const cleanup = () => {
@@ -729,11 +769,11 @@ router.post('/admin/import-bookmarks', requireLogin, upload.single('file'), asyn
         cleanup();
         console.log(`[Admin] 书签导入完成: ${imported} 条成功, ${newCategories} 个新分类`);
         log(req, 'IMPORT_BOOKMARKS', `Chrome书签导入: 链接 ${imported} 条, 新建分类 ${newCategories} 个`, Levels.INFO);
-        res.send(`<script>alert("成功导入 ${imported} 条书签（新建 ${newCategories} 个分类）"); location.href="/admin";</script>`);
+        redirectOrJson(req, res, '/admin', `成功导入 ${imported} 条书签（新建 ${newCategories} 个分类）`);
     } catch (e) {
         console.error(`[Admin] 书签导入异常: ${e.message}`);
         cleanup();
-        res.send(`<script>alert("导入失败: ${e.message}"); history.back();</script>`);
+        failOrJson(req, res, `导入失败: ${e.message}`);
     }
 });
 

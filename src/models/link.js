@@ -2,9 +2,16 @@ const { pool } = require('../database/pool');
 
 const LIMIT = 10;
 
-async function paginateLinks(page, search) {
+const SORT_ORDERS = {
+    id_desc: 'a.id DESC',
+    clicks_asc: 'a.clicks ASC, a.id DESC',
+    clicks_desc: 'a.clicks DESC, a.id DESC',
+};
+
+async function paginateLinks(page, search, sort) {
     page = page || 1;
     const offset = (page - 1) * LIMIT;
+    const order = SORT_ORDERS[sort] || SORT_ORDERS.id_desc;
 
     let whereClause = '';
     let params = [];
@@ -18,10 +25,10 @@ async function paginateLinks(page, search) {
     const totalCount = countRows[0].count;
     const totalPages = Math.ceil(totalCount / LIMIT) || 1;
 
-    const linksSql = 'SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id' + whereClause + ' ORDER BY id DESC LIMIT ? OFFSET ?';
+    const linksSql = 'SELECT a.id, a.title, a.url, a.icon, a.clicks, a.create_time, c.category, c.id as category_id FROM nav_links a LEFT JOIN nav_categories c ON a.category_id = c.id' + whereClause + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?';
     const [links] = await pool.query(linksSql, [...params, LIMIT, offset]);
 
-    console.log(`[Model:Link] 分页查询: 第${page}页, ${links.length}/${totalCount} 条${search ? `, 搜索: ${search}` : ''}`);
+    console.log(`[Model:Link] 分页查询: 第${page}页, ${links.length}/${totalCount} 条${search ? `, 搜索: ${search}` : ''}${sort ? `, 排序: ${sort}` : ''}`);
     return { links, totalCount, currentPage: page, totalPages };
 }
 

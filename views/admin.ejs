@@ -89,1147 +89,10 @@
             </div>
 
             <!-- Main Content (Same structure, simplified classes) -->
-            <div class="admin-main">
-
-                <!-- Dashboard Overview -->
-                <% if (typeof dashboard !=='undefined' ) { %>
-                    <div class="admin-header">
-                        <h2>数据概览</h2>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-                        <div class="admin-card" style="text-align: center;">
-                            <div style="font-size: 32px; font-weight: 700; color: var(--primary-color);">
-                                <%= dashboard.totalLinks %>
-                            </div>
-                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
-                                <i class="fas fa-link"></i> 网址总数
-                            </div>
-                        </div>
-                        <div class="admin-card" style="text-align: center;">
-                            <div style="font-size: 32px; font-weight: 700; color: var(--success-color);">
-                                <%= dashboard.totalClicks %>
-                            </div>
-                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
-                                <i class="fas fa-mouse-pointer"></i> 总点击量
-                            </div>
-                        </div>
-                        <div class="admin-card" style="text-align: center;">
-                            <div style="font-size: 32px; font-weight: 700; color: var(--warning-color);">
-                                <%= dashboard.totalCategories %>
-                            </div>
-                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
-                                <i class="fas fa-bookmark"></i> 分类数
-                            </div>
-                        </div>
-                        <div class="admin-card" style="text-align: center;">
-                            <div style="font-size: 32px; font-weight: 700; color: var(--danger-color);">
-                                <%= dashboard.pendingRequests %>
-                            </div>
-                            <div style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
-                                <i class="fas fa-clipboard-list"></i> 待审申请
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                        <div class="admin-card" style="padding: 0; overflow: hidden;">
-                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
-                                <i class="fas fa-clock" style="color: var(--primary-color);"></i>
-                                <strong>最近收录</strong>
-                            </div>
-                            <% if (dashboard.recentLinks.length > 0) { %>
-                                <% dashboard.recentLinks.slice(0, 8).forEach(link => { %>
-                                    <div style="padding: 10px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.5);">
-                                        <% if (link.icon) { %>
-                                            <img src="<%= link.icon %>" style="width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;" onerror="this.style.display='none'">
-                                        <% } else { %>
-                                            <div style="width: 24px; height: 24px; border-radius: 4px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); flex-shrink: 0;">
-                                                <%= link.title.charAt(0) %>
-                                            </div>
-                                        <% } %>
-                                        <div style="flex: 1; min-width: 0;">
-                                            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                                <%= link.title %>
-                                            </div>
-                                            <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                                <%= link.clicks %> 次点击 · <%= link.category || '未分类' %>
-                                            </div>
-                                        </div>
-                                    </div>
-                                <% }) %>
-                            <% } else { %>
-                                <div style="padding: 30px; text-align: center; color: var(--text-muted);">暂无数据</div>
-                            <% } %>
-                        </div>
-
-                        <div class="admin-card" style="padding: 0; overflow: hidden;">
-                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
-                                <i class="fas fa-fire" style="color: #ef4444;"></i>
-                                <strong>热门网址</strong>
-                            </div>
-                            <% if (dashboard.topClicked.length > 0) { %>
-                                <% dashboard.topClicked.slice(0, 8).forEach(link => { %>
-                                    <div style="padding: 10px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.5);">
-                                        <% if (link.icon) { %>
-                                            <img src="<%= link.icon %>" style="width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;" onerror="this.style.display='none'">
-                                        <% } else { %>
-                                            <div style="width: 24px; height: 24px; border-radius: 4px; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); flex-shrink: 0;">
-                                                <%= link.title.charAt(0) %>
-                                            </div>
-                                        <% } %>
-                                        <div style="flex: 1; min-width: 0;">
-                                            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                                <%= link.title %>
-                                            </div>
-                                            <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                                <%= link.clicks %> 次点击 · <%= link.category || '未分类' %>
-                                            </div>
-                                        </div>
-                                    </div>
-                                <% }) %>
-                            <% } else { %>
-                                <div style="padding: 30px; text-align: center; color: var(--text-muted);">暂无数据</div>
-                            <% } %>
-                        </div>
-                    </div>
-
-                    <% if (dashboard.recentLogs && dashboard.recentLogs.length > 0) { %>
-                        <div class="admin-card" style="padding: 0; overflow: hidden; margin-top: 20px;">
-                            <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
-                                <i class="fas fa-history" style="color: var(--success-color);"></i>
-                                <strong>最近操作日志</strong>
-                            </div>
-                            <table class="admin-table" style="margin: 0;">
-                                <thead>
-                                    <tr>
-                                        <th>用户</th>
-                                        <th>动作</th>
-                                        <th>详情</th>
-                                        <th>IP</th>
-                                        <th>时间</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% dashboard.recentLogs.slice(0, 5).forEach(log => { %>
-                                        <tr>
-                                            <td><%= log.username %></td>
-                                            <td><span class="status-badge"><%= log.action %></span></td>
-                                            <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= log.details %>">
-                                                <%= log.details %>
-                                            </td>
-                                            <td class="text-muted" style="font-size: 12px;"><%= log.ip %></td>
-                                            <td class="text-muted" style="font-size: 12px;"><%= log.create_time %></td>
-                                        </tr>
-                                    <% }) %>
-                                </tbody>
-                            </table>
-                        </div>
-                    <% } %>
-                <% } %>
-
-                <!-- URL Management -->
-                <% if (typeof links !=='undefined' ) { %>
-                    <div class="admin-header">
-                        <h2>网址管理</h2>
-                    </div>
-
-                    <!-- 功能工具栏 -->
-                    <div
-                        style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <!-- 左侧：操作按钮组 -->
-                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" class="login-btn" onclick="openAddLinkModal()"
-                                style="width: auto; padding: 10px 15px;">
-                                <i class="fas fa-plus"></i> 快速添加
-                            </button>
-                            <form action="/admin/import-txt" method="POST" enctype="multipart/form-data"
-                                style="display: inline-block; margin: 0;">
-                                <label for="importTxtFile" class="login-btn"
-                                    title="TXT文本，格式：类别ID,标题,url"
-                                    style="width: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 10px 15px; margin: 0; background: var(--success-color);">
-                                    <i class="fas fa-file-alt"></i> 导入 TXT
-                                </label>
-                                <input type="file" id="importTxtFile" name="file" accept=".txt" style="display: none;"
-                                    onchange="this.form.submit()">
-                            </form>
-                            <form action="/admin/import-bookmarks" method="POST" enctype="multipart/form-data"
-                                style="display: inline-block; margin: 0;">
-                                <label for="importBookmarkFile" class="login-btn"
-                                    title="Chrome/Edge 导出的书签 HTML 文件（书签管理器 → 导出书签）"
-                                    style="width: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 10px 15px; margin: 0; background: #0d6efd;">
-                                    <i class="fas fa-bookmark"></i> 导入书签
-                                </label>
-                                <input type="file" id="importBookmarkFile" name="file" accept=".html,.htm" style="display: none;"
-                                    onchange="this.form.submit()">
-                            </form>
-                            <button type="button" class="btn btn-error btn-sm gap-1" id="batchDeleteBtn" onclick="batchDelete()">
-                                <i class="fas fa-trash-alt"></i> 批量删除
-                            </button>
-                            <button type="button" class="btn btn-warning btn-sm gap-1" onclick="openBatchCategoryModal()" title="批量修改分类">
-                                <i class="fas fa-exchange-alt"></i> 批量改分类
-                            </button>
-                            <button type="button" class="btn btn-accent btn-sm gap-1" onclick="batchFetchIcons()">
-                                <i class="fas fa-download"></i> 批量获取图标
-                            </button>
-                            <div class="dropdown dropdown-end">
-                                <button tabindex="0" role="button" class="btn btn-primary btn-sm gap-1">
-                                    <i class="fas fa-file-export"></i> 导出网址
-                                </button>
-                                <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow-lg bg-base-100 rounded-box w-40">
-                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="csv"><i class="fas fa-file-csv"></i> 导出为 CSV</button></form></li>
-                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="json"><i class="fas fa-file-code"></i> 导出为 JSON</button></form></li>
-                                    <li><form action="/admin/export" method="POST"><button type="submit" name="format" value="txt"><i class="fas fa-file-alt"></i> 导出为 TXT</button></form></li>
-                                </ul>
-                            </div>
-                        </div>
-
-                        <!-- 新增：右侧搜索栏 -->
-                        <div style="flex: 1; display: flex; justify-content: flex-end; min-width: 200px;">
-                            <form action="/admin" method="GET" style="display: flex; gap: 5px; align-items: center;">
-                                <input type="text" name="search" placeholder="搜索名称或分类..."
-                                    value="<%= typeof search !== 'undefined' ? search : '' %>"
-                                    style="padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; width: 200px;">
-                                <!-- 搜索时保留当前排序 -->
-                                <% if (typeof sort !=='undefined' ) { %>
-                                    <input type="hidden" name="sort" value="<%= sort %>">
-                                    <% } %>
-                                        <button type="submit" class="login-btn btn-secondary"
-                                            style="width: auto; padding: 8px 12px; margin: 0;">
-                                            <i class="fas fa-search"></i>
-                                        </button>
-                                        <% if(typeof search !=='undefined' && search) { %>
-                                            <a href="/admin" class="login-btn btn-secondary"
-                                                style="width: auto; padding: 8px 12px; margin: 0; color: var(--danger-color);"
-                                                title="清除搜索">
-                                                <i class="fas fa-times"></i>
-                                            </a>
-                                            <% } %>
-                            </form>
-                        </div>
-                    </div>
-
-                    <div class="admin-card" style="padding: 0; overflow: hidden;">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <!-- 新增：全选 Checkbox -->
-                                    <th style="width: 5%; text-align: center;">
-                                        <input type="checkbox" id="selectAll" onclick="toggleSelectAll()">
-                                    </th>
-                                    <!-- <th style="width: 60px;">ID</th> -->
-                                    <th style="width: 50%; text-align: center;">网站信息</th>
-                                    <th style="width: 20%; text-align: center;">分类</th>
-                                    <th style="width: 10%; text-align: center;">收录日期</th>
-                                    <!-- <th style="width: 10%; white-space: nowrap; vertical-align: top;">
-                                    <div style="display:flex; align-items :center; gap:8px;">
-                                        <span style="font-weight:600;">数据统计</span>
-                                        <div style="display:flex; flex-direction:column;     line-height:1;">
-                                            <a href="#" class="table-link js-sort-arrow" data-sort="cl
-                                                    icks_asc" title="按总点击 从低到高">▲</a>
-                                            <a href="#" class="table-link js-sort-arrow" data-sort="clicks_desc"
-                                                title="按总点击 从高到低">▼</a>
-                                        </div>
-                                    </div>
-                                </th> -->
-                                    <th style="width: 10%; text-align: center;">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% links.forEach(link=> { %>
-                                    <tr>
-                                        <!-- 新增：行选择 Checkbox -->
-                                        <td style="text-align: center;">
-                                            <input type="checkbox" class="select-item" value="<%= link.id %>"
-                                                onclick="updateBatchBtn()">
-                                        </td>
-                                        <!-- <td class="text-muted">#<%= link.id %>
-                                    </td> -->
-                                        <!-- 修改：限制最大宽度和内容溢出处理 -->
-                                        <td style="max-width: 300px;">
-                                            <div style="display: flex; align-items: center; gap: 10px;">
-                                                <% if(link.icon) { %>
-                                                    <img src="<%= link.icon %>" class="table-icon"
-                                                        onerror="this.style.display='none'">
-                                                    <% } %>
-                                                        <div style="overflow: hidden; flex: 1;">
-                                                            <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
-                                                                title="<%= link.title %>">
-                                                                <%= link.title %>
-                                                            </div>
-                                                            <a href="<%= link.url %>" target="_blank"
-                                                                rel="noopener noreferrer" class="table-link"
-                                                                style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
-                                                                title="<%= link.url %>">
-                                                                <%= link.url %>
-                                                            </a>
-                                                        </div>
-                                            </div>
-                                        </td>
-                                        <td class="status-badge badge-blue" style="text-align: center;">
-                                            <%= link.category %>
-                                        </td>
-                                        <td class="text-muted" style="font-size: 13px; text-align: center;">
-                                            <%= formatDate(link.create_time) %>
-                                        </td>
-                                        <!-- <td class="text-muted" style="font-size: 13px;">
-                                        <div title="总点击"><i class="fas fa-eye"></i>
-                                            <%= link.clicks %>
-                                        </div>
-                                        <div title="今日点击"><i class="fas fa-chart-line"
-                                                style="color: var(--success-color);"></i>
-                                            <%= link.today_clicks %>
-                                        </div>
-                                    </td> -->
-                                        <td class="text-muted" style="font-size: 13px; text-align: center;">
-                                            <!-- 安全修复：使用 data-* 属性传递数据，避免在 onclick 中直接拼接字符串导致 XSS -->
-                                            <button type="button" class="btn-icon btn-edit" data-id="<%= link.id %>"
-                                                data-title="<%= link.title %>" data-url="<%= link.url %>"
-                                                data-icon="<%= link.icon %>" data-category="<%= link.category_id %>"
-                                                onclick="openEditLinkModal(this)">
-                                                <i class="fas fa-pen"></i>
-                                            </button>
-                                            <form action="/admin/deleteLink" method="POST" style="display: inline;"
-                                                onsubmit="return confirm('确定删除？');">
-                                                <input type="hidden" name="id" value="<%= link.id %>">
-                                                <button type="submit" class="btn-icon btn-delete"><i
-                                                        class="fas fa-trash"></i></button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                    <% }) %>
-                            </tbody>
-                        </table>
-
-                        <!-- 网址管理：分页控件 -->
-                        <% if (links.length> 0) { %>
-                            <div class="pagination-container">
-                                <a href="<%= currentPath %>?page=1<%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
-                                    class="login-btn btn-secondary"
-                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
-                                    class="login-btn btn-secondary"
-                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
-
-                                <span style="font-size: 14px; color: var(--text-muted);">
-                                    第 <%= currentPage %> / <%= totalPages %> 页
-                                </span>
-
-                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
-                                    class="login-btn btn-secondary"
-                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                <a href="<%= currentPath %>?page=<%= totalPages %><%= typeof keepParams !== 'undefined' ? keepParams : '' %>"
-                                    class="login-btn btn-secondary"
-                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-
-                                <!-- 跳转控件 -->
-                                <!-- <div style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                <input type="number" id="jumpPageInput_req" min="1" max="<%= totalPages %>"
-                                    style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
-                                    placeholder="页码">
-                                <button onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
-                                    class="login-btn btn-secondary"
-                                    style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
-                            </div> -->
-                            </div>
-                            <% } %>
-                    </div>
-
-                    <!-- Add Modal -->
-                    <div id="addLinkModal" class="modal">
-                        <div class="modal-box">
-                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-plus-circle"></i> 添加网址</h3>
-                            <form action="/admin/addLink" method="POST" enctype="multipart/form-data">
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">网站标题</span></label>
-                                    <input type="text" name="title" required maxlength="50" class="input input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">URL</span></label>
-                                    <input type="text" name="url" required maxlength="500" class="input input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">上传图标 (可选)</span></label>
-                                    <input type="file" name="icon" accept="image/*" class="file-input file-input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">分类</span></label>
-                                    <select name="category_id" id="add-category-select" required class="select select-bordered w-full">
-                                        <option value="">加载中...</option>
-                                    </select>
-                                </div>
-                                <div class="modal-action mt-6">
-                                    <button type="button" class="btn btn-ghost" onclick="closeAddLinkModal()">取消</button>
-                                    <button type="submit" class="btn btn-primary">确认添加</button>
-                                </div>
-                            </form>
-                        </div>
-                        <form method="dialog" class="modal-backdrop">
-                            <button onclick="closeAddLinkModal()">close</button>
-                        </form>
-                    </div>
-
-                    <!-- Edit Modal -->
-                    <div id="editLinkModal" class="modal">
-                        <div class="modal-box">
-                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-pen-square"></i> 编辑网址</h3>
-                            <form id="editLinkForm" method="POST" enctype="multipart/form-data" action="">
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">网站标题</span></label>
-                                    <input type="text" name="title" id="edit-title" required maxlength="50" class="input input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">URL</span></label>
-                                    <input type="text" name="url" id="edit-url" required maxlength="500" class="input input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">上传图标</span></label>
-                                    <input type="file" name="icon" id="edit-icon" accept="image/*" class="file-input file-input-bordered w-full">
-                                </div>
-                                <div class="form-control w-full mt-4">
-                                    <label class="label"><span class="label-text font-medium">分类</span></label>
-                                    <select name="category_id" id="edit-category" required class="select select-bordered w-full">
-                                        <option value="">加载中...</option>
-                                    </select>
-                                </div>
-                                <div class="modal-action mt-6">
-                                    <button type="button" class="btn btn-ghost" onclick="closeEditLinkModal()">取消</button>
-                                    <button type="submit" class="btn btn-primary">保存修改</button>
-                                </div>
-                            </form>
-                        </div>
-                        <form method="dialog" class="modal-backdrop">
-                            <button onclick="closeEditLinkModal()">close</button>
-                        </form>
-                    </div>
-
-                    <!-- Icon Fetch Progress Modal -->
-                    <div id="iconFetchModal" class="modal">
-                        <div class="modal-box max-w-2xl">
-                            <h3 class="text-lg font-bold text-primary"><i class="fas fa-download"></i> 批量获取图标</h3>
-
-                            <!-- Progress Section -->
-                            <div id="iconFetchProgress" class="mt-4 hidden">
-                                <div class="mb-3">
-                                    <div class="flex justify-between items-center mb-1.5">
-                                        <span id="iconFetchStatus" class="text-sm font-semibold">处理中...</span>
-                                        <span id="iconFetchPercent" class="text-sm text-base-content/60">0%</span>
-                                    </div>
-                                    <progress id="iconFetchBar" class="progress progress-primary w-full" value="0" max="100"></progress>
-                                </div>
-
-                                <!-- Stats -->
-                                <div class="grid grid-cols-4 gap-2.5 mb-4">
-                                    <div class="text-center p-2 bg-base-200 rounded-lg">
-                                        <div id="iconFetchTotal" class="text-xl font-bold">0</div>
-                                        <div class="text-xs text-base-content/60">总计</div>
-                                    </div>
-                                    <div class="text-center p-2 bg-success/10 rounded-lg">
-                                        <div id="iconFetchSuccess" class="text-xl font-bold text-success">0</div>
-                                        <div class="text-xs text-base-content/60">成功</div>
-                                    </div>
-                                    <div class="text-center p-2 bg-error/10 rounded-lg">
-                                        <div id="iconFetchFailed" class="text-xl font-bold text-error">0</div>
-                                        <div class="text-xs text-base-content/60">失败</div>
-                                    </div>
-                                    <div class="text-center p-2 bg-warning/10 rounded-lg">
-                                        <div id="iconFetchSkipped" class="text-xl font-bold text-warning">0</div>
-                                        <div class="text-xs text-base-content/60">跳过</div>
-                                    </div>
-                                </div>
-
-                                <!-- Logs -->
-                                <div class="mb-3">
-                                    <div class="flex justify-between items-center mb-1.5">
-                                        <span class="text-sm font-semibold">运行日志</span>
-                                        <span id="iconFetchLogCount" class="text-xs text-base-content/60">0 条</span>
-                                    </div>
-                                    <div id="iconFetchLogs" class="max-h-52 overflow-y-auto bg-base-200 rounded-lg p-2 font-mono text-xs leading-relaxed">
-                                    </div>
-                                </div>
-
-                                <!-- Actions -->
-                                <div id="iconFetchActions" class="flex gap-2.5 justify-end">
-                                    <button type="button" id="iconFetchCancelBtn" class="btn btn-error btn-sm" onclick="cancelIconFetch()">
-                                        <i class="fas fa-stop"></i> 取消
-                                    </button>
-                                    <button type="button" id="iconFetchCloseBtn" class="btn btn-ghost btn-sm hidden" onclick="closeIconFetchModal()">
-                                        <i class="fas fa-check"></i> 关闭
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Waiting -->
-                            <div id="iconFetchWaiting" class="text-center py-8 text-base-content/60">
-                                <span class="loading loading-spinner loading-lg text-primary"></span>
-                                <p class="mt-2">正在启动任务...</p>
-                            </div>
-                        </div>
-                        <form method="dialog" class="modal-backdrop">
-                            <button onclick="closeIconFetchModal()">close</button>
-                        </form>
-                    </div>
-
-                <!-- Batch Category Change Modal -->
-                <div id="batchCategoryModal" class="modal">
-                    <div class="modal-box">
-                        <h3 class="text-lg font-bold text-primary"><i class="fas fa-exchange-alt"></i> 批量修改分类</h3>
-                        <p class="text-sm text-base-content/60 mt-2">
-                            已选择 <span id="batchCategoryCount" class="font-bold">0</span> 个网址
-                        </p>
-                        <form id="batchCategoryForm" onsubmit="handleBatchCategory(event)">
-                            <div class="form-control w-full mt-4">
-                                <label class="label">
-                                    <span class="label-text font-medium">目标分类</span>
-                                </label>
-                                <select name="category_id" id="batch-category-select" required class="select select-bordered w-full">
-                                    <option value="">请选择分类</option>
-                                </select>
-                            </div>
-                            <div class="modal-action mt-6">
-                                <button type="button" class="btn btn-ghost" onclick="closeBatchCategoryModal()">取消</button>
-                                <button type="submit" class="btn btn-primary">确认修改</button>
-                            </div>
-                        </form>
-                    </div>
-                    <form method="dialog" class="modal-backdrop">
-                        <button onclick="closeBatchCategoryModal()">close</button>
-                    </form>
-                </div>
-
-                <% } %>
-
-                        <!-- 分类管理 -->
-                        <% if (typeof categories !=='undefined' ) { %>
-                            <div class="admin-header">
-                                <h2>分类管理</h2>
-                            </div>
-                            <!-- 新增：功能工具栏 -->
-                            <div
-                                style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <!-- 左侧：操作按钮组 -->
-                                <div style="display: flex; gap: 10px; align-items: center;">
-                                    <!-- 新增 -->
-                                    <button type="button" class="login-btn" onclick="openAddCategoryModal()"
-                                        style="width: auto; padding: 10px 15px;">
-                                        <i class="fas fa-plus"></i> 添加分类
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="admin-card" style="padding: 0; overflow: hidden;">
-                                <table class="admin-table">
-                                    <thead>
-                                        <tr>
-                                            <th style="width: 15%; text-align: center;">分类名称</th>
-                                            <th style="width: 20%; text-align: center;">描述</th>
-                                            <th style="width: 10%; text-align: center;">状态</th>
-                                            <th style="width: 10%; text-align: center;">排序</th>
-                                            <th style="width: 10%; text-align: center;">推荐</th>
-                                            <th style="width: 20%; text-align: center;">创建时间</th>
-                                            <th style="width: 15%; text-align: center;">操作</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% categories.forEach(cat=> { %>
-                                            <tr>
-                                                <td>
-                                                    <div
-                                                        style="font-weight: 700; text-align: center; align-items: center">
-                                                        <%= cat.category %>
-                                                    </div>
-                                                </td>
-                                                <td class="text-muted-dark"
-                                                    style="max-width: 400px; white-space: nowrap; overflow: hidden; text-align: center; text-overflow: ellipsis;"
-                                                    title="<%= cat.description %>">
-                                                    <%= cat.description %>
-                                                </td>
-                                                <td style="text-align: center;">
-                                                    <%= cat.visibility===1 ? '显示' : '隐藏' %>
-                                                </td>
-                                                <td style="text-align: center;">
-                                                    <%= cat.sort_order %>
-                                                </td>
-                                                <td style="text-align: center;">
-                                                    <%= (cat.isRecommend || 0)===1 ? '是' : '否' %>
-                                                </td>
-                                                <td style="text-align: center;">
-                                                    <%= formatDateTime(cat.create_time) %>
-                                                </td>
-                                                <td class="text-muted"
-                                                    style="font-size: 13px; text-align: center; align-items: center;">
-                                                    <button type="button" class="btn-icon btn-edit"
-                                                        data-id="<%= cat.id %>" data-category="<%= cat.category %>"
-                                                        data-visibility="<%= cat.visibility %>"
-                                                        data-description="<%= cat.description %>"
-                                                        data-sort-order="<%= cat.sort_order %>"
-                                                        data-isrecommend="<%= cat.isRecommend %>"
-                                                        onclick="openEditCategoryModal(this)">
-                                                        <i class="fas fa-pen"></i>
-                                                    </button>
-                                                    <form action="/admin/category/delete" method="POST"
-                                                        style="display: inline;" onsubmit="return confirm('确定删除？');">
-                                                        <input type="hidden" name="id" value="<%= cat.id %>">
-                                                        <button type="submit" class="btn-icon btn-delete"><i
-                                                                class="fas fa-trash"></i></button>
-                                                    </form>
-                                                </td>
-                                            </tr>
-                                            <% }) %>
-                                    </tbody>
-                                </table>
-                                <!-- 分类管理：分页控件 -->
-                                <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
-                                    <div class="pagination-container">
-                                        <a href="<%= currentPath %>?page=1" class="login-btn btn-secondary"
-                                            style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                        <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
-                                            class="login-btn btn-secondary"
-                                            style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
-
-                                        <span style="font-size: 14px; color: var(--text-muted);">
-                                            第 <%= currentPage %> / <%= totalPages %> 页
-                                        </span>
-
-                                        <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
-                                            class="login-btn btn-secondary"
-                                            style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                        <a href="<%= currentPath %>?page=<%= totalPages %>"
-                                            class="login-btn btn-secondary"
-                                            style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-
-                                        <!-- <div style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                        <input type="number" id="jumpPageInput_req" min="1"
-                                            max="<%= totalPages %>"
-                                            style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
-                                            placeholder="页码">
-                                        <button
-                                            onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
-                                            class="login-btn btn-secondary"
-                                            style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
-                                    </div> -->
-                                    </div>
-                                    <% } %>
-                            </div>
-
-                            <!-- 分类添加弹窗 -->
-                            <div id="addCategoryModal" class="modal">
-                                <div class="modal-box">
-                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-plus-circle"></i> 添加网址分类</h3>
-                                    <form action="/admin/category/add" method="POST">
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">分类名称</span></label>
-                                            <input type="text" name="category" required maxlength="50" class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">状态</span></label>
-                                            <select name="visibility" required class="select select-bordered w-full">
-                                                <option value="0">隐藏</option>
-                                                <option value="1" selected>显示</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">描述</span></label>
-                                            <input type="text" name="description" required maxlength="500" class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">排序（数值越小越靠前）</span></label>
-                                            <input type="number" name="sortOrder" value="0" min="0" required class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">是否常用推荐</span></label>
-                                            <select name="isRecommend" required class="select select-bordered w-full">
-                                                <option value="0" selected>否</option>
-                                                <option value="1">是</option>
-                                            </select>
-                                        </div>
-                                        <div class="modal-action mt-6">
-                                            <button type="button" class="btn btn-ghost" onclick="closeAddCategoryModal()">取消</button>
-                                            <button type="submit" class="btn btn-primary">确认添加</button>
-                                        </div>
-                                    </form>
-                                </div>
-                                <form method="dialog" class="modal-backdrop">
-                                    <button onclick="closeAddCategoryModal()">close</button>
-                                </form>
-                            </div>
-
-                            <!-- Edit Modal -->
-                            <div id="editCategoryModal" class="modal">
-                                <div class="modal-box">
-                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-pen-square"></i> 编辑网址分类</h3>
-                                    <form id="editCategoryForm" method="POST" action="">
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">分类名称</span></label>
-                                            <input type="text" name="category" id="edit-category" required maxlength="50" class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">状态</span></label>
-                                            <select name="visibility" id="edit-visibility" required class="select select-bordered w-full">
-                                                <option value="0">隐藏</option>
-                                                <option value="1">显示</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">描述</span></label>
-                                            <input type="text" name="description" id="edit-description" maxlength="500" class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">排序（数值越小越靠前）</span></label>
-                                            <input type="number" name="sortOrder" id="edit-sortOrder" value="0" min="0" required class="input input-bordered w-full">
-                                        </div>
-                                        <div class="form-control w-full mt-4">
-                                            <label class="label"><span class="label-text font-medium">是否常用推荐</span></label>
-                                            <select name="isRecommend" id="edit-isRecommend" required class="select select-bordered w-full">
-                                                <option value="0">否</option>
-                                                <option value="1">是</option>
-                                            </select>
-                                        </div>
-                                        <div class="modal-action mt-6">
-                                            <button type="button" class="btn btn-ghost" onclick="closeEditCategoryModal()">取消</button>
-                                            <button type="submit" class="btn btn-primary">保存修改</button>
-                                        </div>
-                                    </form>
-                                </div>
-                                <form method="dialog" class="modal-backdrop">
-                                    <button onclick="closeEditCategoryModal()">close</button>
-                                </form>
-                            </div>
-
-                            <!-- Link Preview Modal -->
-                            <div id="linkPreviewModal" class="modal">
-                                <div class="modal-box max-w-lg">
-                                    <h3 class="text-lg font-bold text-primary"><i class="fas fa-eye"></i> 网站预览</h3>
-                                    <div id="preview-content" class="mt-4"></div>
-                                    <div class="modal-action">
-                                        <button type="button" class="btn btn-ghost" onclick="closeLinkPreviewModal()">关闭</button>
-                                    </div>
-                                </div>
-                                <form method="dialog" class="modal-backdrop">
-                                    <button onclick="closeLinkPreviewModal()">close</button>
-                                </form>
-                            </div>
-
-                            <% } %>
-                                <% if (typeof requests !=='undefined' ) { %>
-                                    <div class="admin-header">
-                                        <h2>收录申请</h2>
-                                    </div>
-                                    <div class="admin-card" style="padding: 0; overflow: hidden;">
-                                        <table class="admin-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>网站标题</th>
-                                                    <th>URL</th>
-                                                    <th>分类</th>
-                                                    <th>申请理由</th>
-                                                    <th>申请人</th>
-                                                    <th>联系电话</th>
-                                                    <th>状态</th>
-                                                    <th>时间</th>
-                                                    <th style="text-align: right;">操作</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <% requests.forEach(req=> { %>
-                                                    <tr>
-                                                        <td>
-                                                            <div style="font-weight: 500;">
-                                                                <%= req.title %>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div class="text-muted" style="font-size: 12px;">
-                                                                <%= req.url %>
-                                                            </div>
-                                                        </td>
-                                                        <td><span class="status-badge">
-                                                                <%= req.category %>
-                                                            </span>
-                                                        </td>
-                                                        <td class="text-muted-dark"
-                                                            style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
-                                                            title="<%= req.description %>">
-                                                            <%= req.description %>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <%= req.applicant %>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <%= req.phone %>
-                                                            </div>
-                                                        </td>
-                                                        <% const st=(req.status || 'pending' ); %>
-                                                            <td>
-                                                                <% if (st==='approved' ) { %>
-                                                                    <span class="status-badge"
-                                                                        style="color: var(--success-color);">已通过</span>
-                                                                    <% } else if (st==='rejected' ) { %>
-                                                                        <span class="status-badge"
-                                                                            style="color: var(--danger-color);">已拒绝</span>
-                                                                        <% } else { %>
-                                                                            <span
-                                                                                class="status-badge badge-blue">待处理</span>
-                                                                            <% } %>
-                                                            </td>
-                                                            <td class="text-muted" style="font-size: 13px;">
-                                                                <%= formatDateTime(req.create_time) %>
-                                                            </td>
-                                                            <td style="text-align: right;">
-                                                                <!-- 仅待处理显示操作按钮 -->
-                                                                <% if (st==='pending' ) { %>
-                                                                    <form action="/admin/requests/handle" method="POST"
-                                                                        style="display: inline-block;">
-                                                                        <input type="hidden" name="id"
-                                                                            value="<%= req.id %>">
-                                                                        <button type="submit" name="action"
-                                                                            value="approve" class="btn-icon"
-                                                                            style="color: var(--success-color);"><i
-                                                                                class="fas fa-check">同意</i></button>
-                                                                        <button type="submit" name="action"
-                                                                            value="reject" class="btn-icon"
-                                                                            style="color: var(--danger-color);"><i
-                                                                                class="fas fa-times">拒绝</i></button>
-                                                                    </form>
-                                                                    <% } else { %>
-                                                                        <span class="text-muted"
-                                                                            style="font-size: 12px;">已处理</span>
-                                                                        <% } %>
-                                                            </td>
-                                                    </tr>
-                                                    <% }) %>
-                                                        <% if (requests.length===0) { %>
-                                                            <tr>
-                                                                <td colspan="5"
-                                                                    style="text-align: center; padding: 30px; color: var(--text-muted);">
-                                                                    暂无申请记录</td>
-                                                            </tr>
-                                                            <% } %>
-                                            </tbody>
-                                        </table>
-                                        <!-- 收录申请：分页控件 -->
-                                        <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
-                                            <div class="pagination-container">
-                                                <a href="<%= currentPath %>?page=1" class="login-btn btn-secondary"
-                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
-                                                    class="login-btn btn-secondary"
-                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
-
-                                                <span style="font-size: 14px; color: var(--text-muted);">
-                                                    第 <%= currentPage %> / <%= totalPages %> 页
-                                                </span>
-
-                                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
-                                                    class="login-btn btn-secondary"
-                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                                <a href="<%= currentPath %>?page=<%= totalPages %>"
-                                                    class="login-btn btn-secondary"
-                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-
-                                                <!-- <div
-                                                style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                                <input type="number" id="jumpPageInput_req" min="1"
-                                                    max="<%= totalPages %>"
-                                                    style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
-                                                    placeholder="页码">
-                                                <button
-                                                    onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_req')"
-                                                    class="login-btn btn-secondary"
-                                                    style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
-                                            </div> -->
-                                            </div>
-                                            <% } %>
-                                    </div>
-                                    <% } %>
-
-                                        <!-- User Management -->
-                                        <% if (typeof users !=='undefined' ) { %>
-                                            <div class="admin-header">
-                                                <h2>用户管理</h2>
-                                            </div>
-                                            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 20px;">
-                                                <div class="admin-card">
-                                                    <h3 class="card-header-title"><i class="fas fa-user-plus"></i> 添加管理员
-                                                    </h3>
-                                                    <form action="/admin/users/add" method="POST">
-                                                        <div style="margin-bottom: 15px;">
-                                                            <label>用户名</label>
-                                                            <input type="text" name="username" required>
-                                                        </div>
-                                                        <div style="margin-bottom: 15px;">
-                                                            <label>密码</label>
-                                                            <input type="password" name="password" required>
-                                                        </div>
-                                                        <button type="submit" class="login-btn">确认添加</button>
-                                                    </form>
-                                                </div>
-
-                                                <div class="admin-card" style="padding: 0; overflow: hidden;">
-                                                    <table class="admin-table">
-                                                        <thead>
-                                                            <tr>
-                                                                <th>ID</th>
-                                                                <th>用户名</th>
-                                                                <th>状态</th>
-                                                                <th style="text-align: right;">操作</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            <% users.forEach(user=> { %>
-                                                                <tr>
-                                                                    <td class="text-muted">#<%= user.id %>
-                                                                    </td>
-                                                                    <td>
-                                                                        <div style="font-weight: bold;">
-                                                                            <%= user.username %>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <% if(user.id===currentUser.id) { %>
-                                                                            <span
-                                                                                class="status-badge badge-blue">当前登录</span>
-                                                                            <% } else { %>
-                                                                                <span class="status-badge">普通管理员</span>
-                                                                                <% } %>
-                                                                    </td>
-                                                                    <td style="text-align: right;">
-                                                                        <!-- 安全修复：使用 data-* 属性传递数据 -->
-                                                                        <button type="button" class="btn-icon btn-key"
-                                                                            data-id="<%= user.id %>"
-                                                                            data-username="<%= user.username %>"
-                                                                            onclick="openResetPasswordModal(this)">
-                                                                            <i class="fas fa-key"></i>
-                                                                        </button>
-                                                                        <% if(user.id !==currentUser.id) { %>
-                                                                            <form action="/admin/users/delete"
-                                                                                method="POST" style="display: inline;"
-                                                                                onsubmit="return confirm('确定删除?');">
-                                                                                <input type="hidden" name="id"
-                                                                                    value="<%= user.id %>">
-                                                                                <button type="submit"
-                                                                                    class="btn-icon btn-delete"><i
-                                                                                        class="fas fa-trash"></i></button>
-                                                                            </form>
-                                                                            <% } %>
-                                                                    </td>
-                                                                </tr>
-                                                                <% }) %>
-                                                        </tbody>
-                                                    </table>
-                                                    <!-- 用户管理：分页控件 -->
-                                                    <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
-                                                        <div class="pagination-container">
-                                                            <a href="<%= currentPath %>?page=1"
-                                                                class="login-btn btn-secondary"
-                                                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                                            <a href="<%= currentPath %>?page=<%= currentPage - 1 %>"
-                                                                class="login-btn btn-secondary"
-                                                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
-
-                                                            <span style="font-size: 14px; color: var(--text-muted);">
-                                                                第 <%= currentPage %> / <%= totalPages %> 页
-                                                            </span>
-
-                                                            <a href="<%= currentPath %>?page=<%= currentPage + 1 %>"
-                                                                class="login-btn btn-secondary"
-                                                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                                            <a href="<%= currentPath %>?page=<%= totalPages %>"
-                                                                class="login-btn btn-secondary"
-                                                                style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-
-                                                            <!-- <div
-                                                            style="display: flex; align-items: center; gap: 5px; margin-left: 10px;">
-                                                            <input type="number" id="jumpPageInput_user" min="1"
-                                                                max="<%= totalPages %>"
-                                                                style="width: 60px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;"
-                                                                placeholder="页码">
-                                                            <button
-                                                                onclick="jumpToPage('<%= currentPath %>', 'jumpPageInput_user')"
-                                                                class="login-btn btn-secondary"
-                                                                style="width: auto; padding: 6px 12px; margin:0;">跳转</button>
-                                                            </div> -->
-                                                        </div>
-                                                        <% } %>
-                                                </div>
-                                            </div>
-
-                                            <!-- Reset Password Modal -->
-                                            <div id="resetModal" class="modal">
-                                                <div class="modal-box">
-                                                    <h3 class="text-lg font-bold text-primary">重置用户密码</h3>
-                                                    <p id="resetTargetUser" class="text-sm text-base-content/60 mt-2"></p>
-                                                    <form id="resetForm" onsubmit="handleResetPassword(event)">
-                                                        <input type="hidden" name="id" id="resetUserId">
-                                                        <div class="form-control w-full mt-4">
-                                                            <label class="label"><span class="label-text font-medium">新密码</span></label>
-                                                            <input type="password" id="resetRawPassword" required placeholder="输入新密码" class="input input-bordered w-full">
-                                                            <input type="hidden" name="password" id="resetHashedPassword">
-                                                        </div>
-                                                        <div class="modal-action mt-6">
-                                                            <button type="button" class="btn btn-ghost" onclick="closeResetModal()">取消</button>
-                                                            <button type="submit" class="btn btn-primary">确认重置</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                                <form method="dialog" class="modal-backdrop">
-                                                    <button onclick="closeResetModal()">close</button>
-                                                </form>
-                                            </div>
-                                            <% } %>
-
-                                                <!-- Logs Management -->
-                                                <% if (typeof logs !=='undefined' ) { %>
-                                                    <div class="admin-header">
-                                                        <h2>操作日志</h2>
-                                                    </div>
-
-                                                    <!-- Filter Bar -->
-                                                    <div class="admin-card" style="padding: 16px; margin-bottom: 16px;">
-                                                        <form action="/admin/logs" method="GET" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
-                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
-                                                                <label style="font-size: 12px; color: var(--text-muted);">操作用户</label>
-                                                                <select name="username" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px; min-width: 120px;">
-                                                                    <option value="">全部用户</option>
-                                                                    <% (typeof users !== 'undefined' ? users : []).forEach(u => { %>
-                                                                        <option value="<%= u %>" <%= filterUsername === u ? 'selected' : '' %>><%= u %></option>
-                                                                    <% }) %>
-                                                                </select>
-                                                            </div>
-                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
-                                                                <label style="font-size: 12px; color: var(--text-muted);">动作类型</label>
-                                                                <select name="action" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px; min-width: 140px;">
-                                                                    <option value="">全部动作</option>
-                                                                    <% (typeof actions !== 'undefined' ? actions : []).forEach(a => { %>
-                                                                        <option value="<%= a %>" <%= filterAction === a ? 'selected' : '' %>><%= a %></option>
-                                                                    <% }) %>
-                                                                </select>
-                                                            </div>
-                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
-                                                                <label style="font-size: 12px; color: var(--text-muted);">开始日期</label>
-                                                                <input type="date" name="startDate" value="<%= filterStartDate %>" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px;">
-                                                            </div>
-                                                            <div style="display: flex; flex-direction: column; gap: 4px;">
-                                                                <label style="font-size: 12px; color: var(--text-muted);">结束日期</label>
-                                                                <input type="date" name="endDate" value="<%= filterEndDate %>" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font-size: 13px;">
-                                                            </div>
-                                                            <button type="submit" class="login-btn btn-secondary" style="width: auto; padding: 8px 14px; margin: 0; font-size: 13px;">
-                                                                <i class="fas fa-search"></i> 筛选
-                                                            </button>
-                                                            <a href="/admin/logs" class="login-btn btn-secondary" style="width: auto; padding: 8px 14px; margin: 0; font-size: 13px;">
-                                                                <i class="fas fa-times"></i> 清除
-                                                            </a>
-                                                        </form>
-                                                    </div>
-
-                                                    <div class="admin-card" style="padding: 0; overflow: hidden;">
-                                                        <table class="admin-table">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th style="width: 70px;">ID</th>
-                                                                    <th style="width: 100px;">操作用户</th>
-                                                                    <th style="width: 130px;">动作类型</th>
-                                                                    <th style="width: 70px;">等级</th>
-                                                                    <th>操作详情</th>
-                                                                    <th style="width: 110px;">IP地址</th>
-                                                                    <th style="width: 170px;">操作时间</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <% logs.forEach(log=> { %>
-                                                                    <tr>
-                                                                        <td class="text-muted">#<%= log.id %></td>
-                                                                        <td><span style="font-weight: 500;"><%= log.username %></span></td>
-                                                                        <td><span class="status-badge"><%= log.action %></span></td>
-                                                                        <td>
-                                                                            <% const level = log.level || 'info'; %>
-                                                                            <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase;
-                                                                                <%= level === 'error' ? 'background: rgba(239,68,68,0.15); color: #ef4444;' :
-                                                                                  level === 'warn' ? 'background: rgba(245,158,11,0.15); color: #f59e0b;' :
-                                                                                  'background: rgba(34,197,94,0.15); color: #22c55e;' %>">
-                                                                                <%= level %>
-                                                                            </span>
-                                                                        </td>
-                                                                        <td style="font-size: 13px; color: var(--text-color);">
-                                                                            <div style="max-height: 60px; overflow-y: auto; word-break: break-all;">
-                                                                                <%= log.details %>
-                                                                            </div>
-                                                                        </td>
-                                                                        <td class="text-muted" style="font-size: 13px;">
-                                                                            <%= log.ip || 'Unknown' %>
-                                                                        </td>
-                                                                        <td class="text-muted" style="font-size: 13px;">
-                                                                            <%= formatDateTime(log.create_time) %>
-                                                                        </td>
-                                                                    </tr>
-                                                                    <% }) %>
-                                                                        <% if (logs.length===0) { %>
-                                                                            <tr>
-                                                                                <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
-                                                                                    暂无日志记录</td>
-                                                                            </tr>
-                                                                            <% } %>
-                                                            </tbody>
-                                                        </table>
-                                                        <!-- 日志管理：分页控件 -->
-                                                        <% if (typeof totalPages !=='undefined' && totalPages> 0) { %>
-                                                            <div class="pagination-container">
-                                                                <%
-                                                                    const logQs = new URLSearchParams();
-                                                                    if (filterUsername) logQs.set('username', filterUsername);
-                                                                    if (filterAction) logQs.set('action', filterAction);
-                                                                    if (filterStartDate) logQs.set('startDate', filterStartDate);
-                                                                    if (filterEndDate) logQs.set('endDate', filterEndDate);
-                                                                    const logFilterQs = logQs.toString();
-                                                                %>
-                                                                <a href="<%= currentPath %>?page=1<%= logFilterQs ? '&' + logFilterQs : '' %>"
-                                                                    class="login-btn btn-secondary"
-                                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">首页</a>
-                                                                <a href="<%= currentPath %>?page=<%= currentPage - 1 %><%= logFilterQs ? '&' + logFilterQs : '' %>"
-                                                                    class="login-btn btn-secondary"
-                                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === 1 ? 'opacity: 0.5; pointer-events: none;' : '' %>">上一页</a>
-
-                                                                <span style="font-size: 14px; color: var(--text-muted);">
-                                                                    第 <%= currentPage %> / <%= totalPages %> 页
-                                                                </span>
-
-                                                                <a href="<%= currentPath %>?page=<%= currentPage + 1 %><%= logFilterQs ? '&' + logFilterQs : '' %>"
-                                                                    class="login-btn btn-secondary"
-                                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">下一页</a>
-                                                                <a href="<%= currentPath %>?page=<%= totalPages %><%= logFilterQs ? '&' + logFilterQs : '' %>"
-                                                                    class="login-btn btn-secondary"
-                                                                    style="width: auto; padding: 6px 12px; font-size: 13px; margin: 0; <%= currentPage === totalPages ? 'opacity: 0.5; pointer-events: none;' : '' %>">尾页</a>
-                                                                </div>
-                                                                <% } %>
-                                                    </div>
-                                                    <% } %>
-
-                                                        <!-- Change Password -->
-                                                        <% if (typeof showChangePassword !=='undefined' ) { %>
-                                                            <div class="admin-header">
-                                                                <h2>修改密码</h2>
-                                                            </div>
-                                                            <div class="admin-card">
-                                                                <form id="changePasswordForm"
-                                                                    onsubmit="handleChangePassword(event)">
-                                                                    <div style="margin-bottom: 15px;">
-                                                                        <label>原密码</label>
-                                                                        <input type="password" id="cp_old" required>
-                                                                    </div>
-                                                                    <div style="margin-bottom: 15px;">
-                                                                        <label>新密码</label>
-                                                                        <input type="password" id="cp_new" required>
-                                                                    </div>
-                                                                    <button type="submit"
-                                                                        class="login-btn">确认修改</button>
-                                                                </form>
-                                                            </div>
-                                                            <% } %>
-
+            <!-- Main Content (SPA: 由 JS 加载渲染) -->
+            <div class="admin-main" id="admin-main">
+                <%- include('partials/admin-content') %>
             </div>
-        </div>
 
         <!-- 回到顶部按钮 -->
         <div id="backToTop" class="back-to-top" title="回到顶部">
@@ -1613,12 +476,16 @@
                 })
                     .then(res => res.json())
                     .then(data => {
-                        alert(data.message);
-                        if (data.success) location.reload();
+                        if (data.success) {
+                            Toast.success(data.message || '已删除');
+                            reloadPartial();
+                        } else {
+                            Toast.error(data.message || '操作失败');
+                        }
                     })
                     .catch(err => {
                         console.error(err);
-                        alert('操作失败');
+                        Toast.error('操作失败');
                     });
             }
 
@@ -1760,7 +627,8 @@
                     if (iconFetchPollTimer) clearInterval(iconFetchPollTimer);
                     if (task.status === 'done') {
                         setTimeout(() => {
-                            location.reload();
+                            closeAllModals();
+                            reloadPartial();
                         }, 1500);
                     }
                 }
@@ -1839,7 +707,7 @@
                     if (data.success) {
                         Toast.success(data.message);
                         closeBatchCategoryModal();
-                        location.reload();
+                        reloadPartial();
                     } else {
                         Toast.error(data.message);
                     }
@@ -2045,49 +913,190 @@
                 if (resetModal && event.target == resetModal) closeResetModal();
             }
 
-            document.addEventListener('click', function (e) {
-                const link = e.target.closest('a');
-                if (link && link.classList.contains('admin-menu-item')) {
-                    const href = link.getAttribute('href');
-                    if (href === '/logout') return;
-                    e.preventDefault();
-                    document.querySelectorAll('.admin-menu-item').forEach(el => el.classList.remove('active'));
-                    link.classList.add('active');
-                    const mainContent = document.querySelector('.admin-main');
-                    Loading.show();
-                    fetch(href)
-                        .then(response => response.text())
-                        .then(html => {
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(html, 'text/html');
-                            const newMain = doc.querySelector('.admin-main');
-                            if (newMain) mainContent.innerHTML = newMain.innerHTML;
-                            history.pushState(null, '', href);
-                            Loading.hide();
-                        })
-                        .catch(err => {
-                            console.error('Navigation error:', err);
-                            location.href = href;
-                        });
+            // ===== SPA 核心 =====
+            function isSpaPath(pathname) {
+                return pathname === '/admin' || pathname.startsWith('/admin/');
+            }
+
+            function isSpaLink(a) {
+                if (!a || !a.hasAttribute('href')) return false;
+                if (a.dataset.noSpa !== undefined) return false;
+                if (a.target && a.target !== '_self') return false;
+                if (a.hasAttribute('download')) return false;
+                try {
+                    const url = new URL(a.href, location.origin);
+                    return url.origin === location.origin && isSpaPath(url.pathname);
+                } catch (e) { return false; }
+            }
+
+            function syncMenuActive() {
+                const path = location.pathname;
+                document.querySelectorAll('.admin-menu-item').forEach(el => {
+                    const href = el.getAttribute('href');
+                    if (!href || href === '/logout') return;
+                    el.classList.toggle('active', href === path);
+                });
+            }
+
+            function closeAllModals() {
+                document.querySelectorAll('.modal.modal-open').forEach(m => m.classList.remove('modal-open'));
+            }
+
+            async function spaNavigate(url, opts = {}) {
+                const push = opts.push !== false;
+                const mainContent = document.getElementById('admin-main');
+                if (!mainContent) { location.href = url; return false; }
+                Loading.show();
+                try {
+                    const res = await fetch(url, { headers: { 'X-Partial': '1' } });
+                    if (!res.ok) {
+                        const errText = (await res.text()).trim();
+                        throw new Error(errText || ('HTTP ' + res.status));
+                    }
+                    const html = await res.text();
+                    mainContent.innerHTML = html;
+                    if (push) history.pushState({ spa: true }, '', url);
+                    syncMenuActive();
+                    window.scrollTo(0, 0);
+                    return true;
+                } catch (err) {
+                    console.error('SPA navigate error:', err);
+                    if (typeof Toast !== 'undefined') Toast.error('页面加载失败: ' + err.message);
+                    return false;
+                } finally {
+                    Loading.hide();
                 }
+            }
+
+            function reloadPartial() {
+                return spaNavigate(location.pathname + location.search, { push: false });
+            }
+
+            // 统一链接拦截：菜单 / 分页 / 清除搜索 / 排序箭头
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+                const sortA = e.target.closest('.js-sort-arrow');
+                if (sortA) {
+                    e.preventDefault();
+                    const arrowSort = sortA.getAttribute('data-sort');
+                    const params = new URLSearchParams(location.search);
+                    const cur = params.get('sort') || 'id_desc';
+                    const next = cur === arrowSort ? 'id_desc' : arrowSort;
+                    params.set('sort', next);
+                    params.delete('page');
+                    spaNavigate(location.pathname + '?' + params.toString());
+                    return;
+                }
+
+                const a = e.target.closest('a');
+                if (!a || !isSpaLink(a)) return;
+                e.preventDefault();
+                spaNavigate(a.href);
             });
 
+            // 统一表单拦截：GET → SPA 导航；POST → AJAX 提交 + 局部刷新
+            document.addEventListener('submit', async function (e) {
+                const form = e.target;
+                if (!(form instanceof HTMLFormElement)) return;
+                if (e.defaultPrevented) return;
+                const method = (form.method || 'get').toUpperCase();
+                const action = form.getAttribute('action') || location.pathname;
+
+                if (method === 'GET') {
+                    e.preventDefault();
+                    const url = new URL(action, location.origin);
+                    new FormData(form).forEach((value, key) => {
+                        if (value !== '') url.searchParams.set(key, value);
+                        else url.searchParams.delete(key);
+                    });
+                    spaNavigate(url.pathname + url.search);
+                    return;
+                }
+
+                if (method !== 'POST') return;
+                if (form.dataset.noSpa !== undefined) return;
+                if (action.includes('/admin/export')) return; // 文件下载走原生提交
+
+                e.preventDefault();
+                await submitFormAjax(form, action, e.submitter);
+            });
+
+            async function submitFormAjax(form, action, submitter) {
+                Loading.show();
+                try {
+                    // 与原生一致：multipart 表单用 FormData，其余用 urlencoded
+                    // （后端无 multer 的路由不解析 multipart）
+                    const useMultipart = form.enctype === 'multipart/form-data';
+                    const fd = new FormData(form);
+                    if (submitter && submitter.name && !fd.has(submitter.name)) {
+                        fd.append(submitter.name, submitter.value);
+                    }
+                    let body, contentType;
+                    if (useMultipart) {
+                        body = fd; // fetch 自动带 boundary
+                    } else {
+                        body = new URLSearchParams();
+                        fd.forEach((v, k) => body.append(k, v));
+                        contentType = 'application/x-www-form-urlencoded;charset=UTF-8';
+                    }
+
+                    const headers = {
+                        'X-Partial': '1',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    };
+                    if (contentType) headers['Content-Type'] = contentType;
+
+                    const res = await fetch(action, { method: 'POST', body, headers });
+                    const ct = res.headers.get('content-type') || '';
+                    if (ct.includes('application/json')) {
+                        const data = await res.json();
+                        if (data.success) {
+                            closeAllModals();
+                            if (data.message) Toast.success(data.message);
+                            if (data.redirect) await spaNavigate(data.redirect);
+                            else await reloadPartial();
+                        } else {
+                            Toast.error(data.message || '操作失败');
+                        }
+                    } else if (res.ok) {
+                        const html = await res.text();
+                        const m = html.match(/alert\((["'])([\s\S]*?)\1\)/);
+                        Toast.error(m ? m[2] : '操作失败');
+                        if (/location\.(href|reload)/.test(html)) {
+                            closeAllModals();
+                            await reloadPartial();
+                        }
+                    } else {
+                        let msg = '请求失败 (' + res.status + ')';
+                        try {
+                            const data = await res.json();
+                            if (data.message) msg = data.message;
+                        } catch (err) { /* ignore */ }
+                        Toast.error(msg);
+                    }
+                } catch (err) {
+                    console.error('Form submit error:', err);
+                    Toast.error('网络错误，请重试');
+                } finally {
+                    Loading.hide();
+                }
+            }
+
+            // 浏览器前进/后退：partial 恢复，不整页刷新
             window.addEventListener('popstate', function () {
-                location.reload();
+                spaNavigate(location.pathname + location.search, { push: false });
             });
 
             // 页面跳转逻辑
             function jumpToPage(path, inputId, extraParams) {
                 const input = document.getElementById(inputId);
                 if (input && input.value) {
-                    let page = parseInt(input.value);
+                    let page = parseInt(input.value, 10);
                     if (page < 1) page = 1;
-                    // 更新：带上搜索/排序参数
                     let targetUrl = path + '?page=' + page;
-                    if (extraParams) {
-                        targetUrl += extraParams;
-                    }
-                    window.location.href = targetUrl;
+                    if (extraParams) targetUrl += extraParams;
+                    spaNavigate(targetUrl);
                 }
             }
 
@@ -2109,100 +1118,6 @@
                     behavior: 'smooth'
                 });
             });
-
-            // 无刷新排序：状态与入口
-            window.ADMIN_SORT = '<%= typeof sort !== "undefined" ? sort : "id_desc" %>';
-            window.ADMIN_PAGE = <%= typeof currentPage !== "undefined" ? currentPage : 1 %>;
-
-            // 绑定箭头点击（垂直方向）
-            document.addEventListener('click', function (e) {
-                const a = e.target.closest('.js-sort-arrow');
-                if (!a) return;
-                e.preventDefault();
-
-                const arrowSort = a.getAttribute('data-sort'); // clicks_asc | clicks_desc
-                const nextSort = (window.ADMIN_SORT === arrowSort) ? 'id_desc' : arrowSort;
-                fetchAndRenderLinks(nextSort, window.ADMIN_PAGE);
-            });
-
-            async function fetchAndRenderLinks(sort, page) {
-                Loading.show();
-                try {
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const search = urlParams.get('search') || '';
-
-                    const res = await fetch(`/admin/links?sort=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}&search=${encodeURIComponent(search)}`, {
-                        headers: { 'Accept': 'application/json' }
-                    });
-                    const data = await res.json();
-                    if (!data.success) return;
-
-                    window.ADMIN_SORT = data.sort || 'id_desc';
-                    window.ADMIN_PAGE = data.currentPage || 1;
-
-                    const tbody = document.querySelector('.admin-table tbody');
-                    const selectAll = document.getElementById('selectAll');
-                    if (!tbody) return;
-
-                    tbody.innerHTML = (data.links || []).map(buildRowHtml).join('') || '';
-
-                    if (selectAll) selectAll.checked = false;
-                    if (typeof updateBatchBtn === 'function') updateBatchBtn();
-                    Toast.success('排序完成');
-                } catch (e) {
-                    console.error(e);
-                    Toast.error('排序失败');
-                } finally {
-                    Loading.hide();
-                }
-            }
-
-            // 根据返回数据构建行（与现有结构一致）
-            function buildRowHtml(link) {
-                const esc = (s) => (s ?? '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                const iconHtml = link.icon ? `<img src="${esc(link.icon)}" class="table-icon" onerror="this.style.display='none'">` : '';
-                return `
-                <tr>
-                    <td style="text-align: center;">
-                        <input type="checkbox" class="select-item" value="${link.id}" onclick="updateBatchBtn()">
-                    </td>
-                    <td class="text-muted">#${link.id}</td>
-                    <td style="max-width: 300px;">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            ${iconHtml}
-                            <div style="overflow:hidden; flex:1;">
-                                <div style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(link.title)}">
-                                    ${esc(link.title)}
-                                </div>
-                                <a href="${esc(link.url)}" target="_blank" class="table-link"
-                                   style="display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-                                   title="${esc(link.url)}">
-                                   ${esc(link.url)}
-                                </a>
-                            </div>
-                        </div>
-                    </td>
-                    <td><span class="status-badge badge-blue">${esc(link.category || '')}</span></td>
-                    <td class="text-muted" style="font-size:13px;">
-                        <div title="总点击"><i class="fas fa-eye"></i> ${link.clicks || 0}</div>
-                    </td>
-                    <td style="text-align:right;">
-                        <button type="button" class="btn-icon btn-edit"
-                            data-id="${link.id}"
-                            data-title="${esc(link.title)}"
-                            data-url="${esc(link.url)}"
-                            data-icon="${esc(link.icon || '')}"
-                            data-category="${esc(link.category_id || '')}"
-                            onclick="openEditModal(this)">
-                            <i class="fas fa-pen"></i>
-                        </button>
-                        <form action="/admin/delete/${link.id}" method="POST" style="display:inline;" onsubmit="return confirm('确定删除？');">
-                            <button type="submit" class="btn-icon btn-delete"><i class="fas fa-trash"></i></button>
-                        </form>
-                    </td>
-                </tr>
-            `;
-            }
         </script>
 
         <!-- Admin Common Utilities (Toast, Loading, Confirm) -->
