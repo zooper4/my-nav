@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/daisyui.css">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/js/admin-common.css">
+    <script src="/js/theme-toggle.js"></script>
     <style>
         /* 分页容器样式统一 */
         .pagination-container {
@@ -41,6 +42,11 @@
             <div class="admin-sidebar">
                 <div class="admin-logo">
                     <i class="fas fa-compass"></i> <span class="logo-text">WebNav Admin</span>
+                    <button type="button" class="btn btn-ghost btn-xs" data-theme-toggle
+                        title="切换日间/夜间主题" style="margin-left: auto; padding: 4px 8px;">
+                        <i data-theme-icon="sun" class="fas fa-sun" style="display: none;"></i>
+                        <i data-theme-icon="moon" class="fas fa-moon"></i>
+                    </button>
                 </div>
                 <div class="admin-menu">
                     <div class="user-info-bar">

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -7,12 +7,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>后台登录 - WebNav</title>
     <link rel="stylesheet" href="/all.min.css">
+    <link rel="stylesheet" href="/daisyui.css">
     <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme-toggle.js"></script>
 </head>
 
 <body>
     <!-- Background Image container (from style.css .bg-image) -->
     <div class="bg-image"></div>
+
+    <!-- 主题切换 -->
+    <button type="button" class="btn btn-ghost btn-circle" data-theme-toggle
+        title="切换日间/夜间主题"
+        style="position: fixed; top: 20px; right: 20px; z-index: 50;">
+        <i data-theme-icon="sun" class="fas fa-sun" style="display: none;"></i>
+        <i data-theme-icon="moon" class="fas fa-moon"></i>
+    </button>
 
     <div class="login-container">
         <div class="login-box">
@@ -59,7 +69,7 @@
                     </form>
                     <div style="text-align: center; margin-top: 25px;">
                         <a href="/"
-                            style="color: aliceblue; font-size: 14px; display: inline-flex; align-items: center; gap: 5px;">
+                            style="color: var(--text-muted); font-size: 14px; display: inline-flex; align-items: center; gap: 5px;">
                             <i class="fas fa-chevron-left"></i> 返回导航首页
                         </a>
                     </div>

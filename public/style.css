@@ -39,10 +39,69 @@
     /* Glow Effects */
     --glow-primary: 0 0 10px rgba(6, 182, 212, 0.3);
 
+    /* Card hover state */
+    --card-hover-bg: #242f42;
+    --card-hover-shadow: 0 4px 20px rgba(6, 182, 212, 0.15);
+
     /* Shared Colors */
     --danger-color: #ef4444;
     --success-color: #10b981;
     --warning-color: #f59e0b;
+}
+
+/* === Light Theme (daisyUI data-theme="light") === */
+[data-theme="light"] {
+    --bg-body: #f3f4f6;
+    --bg-sidebar: #e5e7eb;
+    --bg-card: #ffffff;
+    --bg-input: #f1f5f9;
+
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+
+    --border-color: #d1d5db;
+
+    --primary-color: #0891b2;
+    --primary-hover: #06b6d4;
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.12);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.16);
+
+    --glow-primary: 0 0 10px rgba(8, 145, 178, 0.25);
+
+    /* Card hover state (light) */
+    --card-hover-bg: #f0f5ff;
+    --card-hover-shadow: 0 4px 20px rgba(8, 145, 178, 0.12);
+}
+
+[data-theme="light"] body,
+[data-theme="light"] .bg-image {
+    background-color: var(--bg-body);
+}
+
+[data-theme="light"] .bg-image {
+    background: radial-gradient(circle at top right, #ffffff 0%, #f3f4f6 55%, #e5e7eb 100%);
+}
+
+[data-theme="light"] .bg-image::after {
+    background-image: linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+/* 日间模式：图标占位符（暗色渐变在浅色背景下过重） */
+[data-theme="light"] .link-icon-placeholder {
+    background: linear-gradient(135deg, #e0f2fe, #ecfeff);
+}
+
+/* 日间模式：侧栏图标按钮（白色半透明在浅色侧栏上不可见） */
+[data-theme="light"] .icon-link {
+    background: rgba(15, 23, 42, 0.06);
+}
+
+/* 日间模式：表格行悬停（白色半透明在浅色表格上不可见） */
+[data-theme="light"] .admin-table tr:hover td {
+    background: rgba(15, 23, 42, 0.04);
 }
 
 /* =========================================
@@ -352,23 +411,42 @@ body:has(.sidebar.collapsed) .container,
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #ffffff;
-    opacity: 0.5;
+    color: var(--text-muted);
+    opacity: 0.85;
     transition: 0.2s;
     z-index: 105;
     /* 确保层级高于内容 */
 }
 
+.sidebar-toggle i {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    box-shadow: var(--shadow-sm);
+    transition: 0.2s;
+}
+
 .sidebar-toggle:hover {
-    background: rgba(0, 0, 0, 0.03);
-    /* Subtle hover for light mode */
     opacity: 1;
+}
+
+.sidebar-toggle:hover i {
     color: var(--primary-color);
+    border-color: var(--primary-color);
+    box-shadow: var(--glow-primary);
+    transform: translateX(-1px);
 }
 
 .sidebar.collapsed .sidebar-toggle {
     right: 0;
-    background: rgba(0, 0, 0, 0.01);
+    background: transparent;
 }
 
 /* Top Info (Clock) */
@@ -436,7 +514,7 @@ body:has(.sidebar.collapsed) .container,
 .main-search-input:focus {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 1px var(--primary-color);
-    background: #1e293b;
+    background: var(--bg-input);
 }
 
 .search-icon {
@@ -556,11 +634,10 @@ body:has(.sidebar.collapsed) .container,
 
 /* Hover State */
 .link-card:hover {
-    background: #242f42;
-    /* Slightly lighter than bg-card */
+    background: var(--card-hover-bg);
     transform: translateY(-4px);
     border-color: var(--primary-color);
-    box-shadow: 0 4px 20px rgba(6, 182, 212, 0.15);
+    box-shadow: var(--card-hover-shadow);
     color: var(--text-main);
 }
 
@@ -582,7 +659,7 @@ body:has(.sidebar.collapsed) .container,
 }
 
 .link-icon {
-    background: #0f172a;
+    background: var(--bg-body);
 }
 
 .link-icon-placeholder {
@@ -973,7 +1050,7 @@ body:has(.sidebar.collapsed) .container,
     padding: 16px;
     text-align: center;
     cursor: pointer;
-    color: #ffffff;
+    color: var(--text-muted);
     border-top: 1px solid var(--border-color);
     background: transparent;
     transition: 0.2s;
@@ -1201,4 +1278,49 @@ body:has(.sidebar.collapsed) .container,
     .admin-layout.mobile-open .admin-sidebar {
         width: 240px;
     }
+}
+
+/* === 主题切换按钮（统一风格） === */
+.theme-toggle-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.25s ease;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+    box-shadow: var(--glow-primary);
+    transform: translateY(-1px);
+}
+
+.theme-toggle-btn:active {
+    transform: translateY(0) scale(0.95);
+}
+
+/* 固定定位（login / request 页） */
+.theme-toggle-fixed {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 50;
+}
+
+/* 侧栏内（admin 页）紧凑版 */
+.theme-toggle-btn-sm {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    border-radius: 8px;
 }

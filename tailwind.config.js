@@ -10,8 +10,8 @@ module.exports = {
   },
   plugins: [require('daisyui')],
   daisyui: {
-    themes: ['dim', 'dracula'],
-    darkTheme: 'dracula',
+    themes: ['light', 'dim'],
+    darkTheme: 'dim',
     base: true,
     utils: true,
     logs: false,

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -8,12 +8,22 @@
     <title>申请增加网站</title>
     <!-- 引入 FontAwesome 图标库 -->
     <link rel="stylesheet" href="/all.min.css">
+    <link rel="stylesheet" href="/daisyui.css">
     <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme-toggle.js"></script>
 </head>
 
 <body>
     <!-- 复用主页背景 -->
     <div class="bg-image"></div>
+
+    <!-- 主题切换 -->
+    <button type="button" class="btn btn-ghost btn-circle" data-theme-toggle
+        title="切换日间/夜间主题"
+        style="position: fixed; top: 20px; right: 20px; z-index: 50;">
+        <i data-theme-icon="sun" class="fas fa-sun" style="display: none;"></i>
+        <i data-theme-icon="moon" class="fas fa-moon"></i>
+    </button>
 
     <div class="container" style="justify-content: center; align-items: center; min-height: 100vh;">
         <!-- Container form styles are now handled in style.css (.container form) -->

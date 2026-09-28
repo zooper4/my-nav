@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -9,7 +9,9 @@
     <title>网址导航</title>
     <!-- 引入 FontAwesome 图标库 -->
     <link rel="stylesheet" href="/all.min.css">
+    <link rel="stylesheet" href="/daisyui.css">
     <link rel="stylesheet" href="/style.css">
+    <script src="/js/theme-toggle.js"></script>
     <style>
         /* 强制垂直滚动条始终可见，防止内容高度变化（如搜索过滤）导致滚动条消失/出现引起的页面宽度跳动和背景被重新缩放 */
         html {
@@ -72,6 +74,13 @@
                 <i class="fas fa-times search-clear-icon" title="清空搜索" onclick="
                     document.getElementById('main-search-input').value=''; filterLinks();"></i>
             </div>
+
+            <!-- 主题切换 -->
+            <button type="button" class="btn btn-ghost btn-circle" data-theme-toggle
+                title="切换日间/夜间主题" style="flex-shrink: 0;">
+                <i data-theme-icon="sun" class="fas fa-sun" style="display: none;"></i>
+                <i data-theme-icon="moon" class="fas fa-moon"></i>
+            </button>
 
             <div class="top-info">
                 <div class="datetime-widget">
